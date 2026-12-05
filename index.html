@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNU Logistics | Road, Sea and Air Freight</title>
+<meta name="description" content="Road, sea and air freight with clear quotes, steady updates and live flight tracking.">
+<meta name="theme-color" content="#08090a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090a;
+    --bg2: #101214;
+    --text: #ecebe6;
+    --mute: #8a9097;
+    --line: rgba(255, 255, 255, 0.12);
+    --acc: #d4ff3a;
+    --acc-ink: #0a0b00;
+    --display: "Space Grotesk", Inter, sans-serif;
+    --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 17px/1.6 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { margin: 0; font-family: var(--display); line-height: 0.95; letter-spacing: -0.03em; }
+  p { margin: 0; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+  .wrap { width: min(1280px, calc(100% - 48px)); margin-inline: auto; }
+  .mono { font-family: var(--mono); font-size: 0.82rem; color: var(--mute); }
+  .outline { color: transparent; -webkit-text-stroke: 1.5px var(--text); }
+  .skip { position: absolute; left: -999px; top: 8px; padding: 8px 12px; background: var(--text); color: var(--bg); z-index: 200; }
+  .skip:focus { left: 8px; }
+
+  .btn-acc {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--acc);
+    color: var(--acc-ink);
+    font: 600 1rem var(--body);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .text-link {
+    margin-left: 20px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+
+  /* Preloader (also hides itself by CSS after 4s, even if JavaScript fails) */
+  .pre {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 32px;
+    background: var(--bg);
+    transition: opacity 0.6s, visibility 0.6s;
+    animation: pre-out 0.6s ease 4s forwards;
+  }
+  .pre.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  @keyframes pre-out { to { opacity: 0; visibility: hidden; } }
+  .pre-top { display: flex; justify-content: space-between; }
+  .pre-num { font: 700 clamp(5rem, 18vw, 14rem)/0.8 var(--display); letter-spacing: -0.05em; }
+  .pre-bar { height: 2px; background: var(--line); }
+  .pre-bar i { display: block; width: 0; height: 100%; background: var(--acc); }
+
+  /* Header */
+  .top { position: fixed; inset: 0 0 auto 0; z-index: 50; transition: background 0.3s, box-shadow 0.3s; }
+  .top.is-solid { background: rgba(8, 9, 10, 0.92); backdrop-filter: blur(8px); box-shadow: 0 1px 0 var(--line); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 76px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 700 1.2rem var(--display); text-decoration: none; }
+  .mark { width: 30px; height: 30px; fill: var(--acc); }
+  .menu { display: flex; gap: 28px; }
+  .menu a { text-decoration: none; opacity: 0.8; }
+  .menu a:hover { opacity: 1; color: var(--acc); }
+  .bar > .btn-acc { padding: 10px 18px; font-size: 0.95rem; }
+  .burger { display: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+  .burger span { display: block; width: 24px; height: 2px; margin: 6px auto; background: currentColor; }
+
+  /* Hero */
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 120px 0 40px; overflow: hidden; }
+  .hero-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .hero h1 { font-size: clamp(3.2rem, 10.5vw, 10rem); font-weight: 700; line-height: 0.9; }
+  .line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+  .line > span { display: inline-block; transform: translateY(110%); animation: rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+  .line:nth-child(2) > span { animation-delay: 0.12s; }
+  .line:nth-child(3) > span { animation-delay: 0.24s; }
+  @keyframes rise { to { transform: translateY(0); } }
+  .hero-bottom { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: end; margin-top: 32px; }
+  .lead { max-width: 30em; margin-bottom: 26px; font-size: 1.15rem; color: #c9ccd1; }
+
+  .map { display: block; width: 100%; height: auto; border-radius: 18px; background: var(--bg2); box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--line); }
+  .map text { font: 600 16px var(--body); }
+  .hero .map { transform: perspective(1200px) rotateX(14deg) rotateY(-6deg); animation: float 7s ease-in-out infinite; }
+  @keyframes float {
+    0%, 100% { transform: perspective(1200px) rotateX(14deg) rotateY(-6deg) translateY(0); }
+    50% { transform: perspective(1200px) rotateX(14deg) rotateY(-6deg) translateY(-10px); }
+  }
+
+  /* Ticker */
+  .ticker { overflow: hidden; padding: 18px 0; border-block: 1px solid var(--line); white-space: nowrap; }
+  .ticker-track { display: inline-flex; gap: 48px; animation: tick 30s linear infinite; font: 500 clamp(1.6rem, 4vw, 2.8rem)/1 var(--display); }
+  .ticker-track span:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--text); }
+  .ticker-track span:nth-child(odd)::after { content: "✦"; margin-left: 48px; color: var(--acc); }
+  @keyframes tick { to { transform: translateX(-50%); } }
+
+  /* Sections */
+  .sec { padding: clamp(72px, 10vw, 128px) 0; }
+  .sec-alt { background: var(--bg2); }
+  .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 56px; }
+  .sec-head h2 { margin-top: 14px; font-size: clamp(2.6rem, 6vw, 5.4rem); font-weight: 700; }
+  .sec-head > p { max-width: 24em; color: var(--mute); }
+
+  /* Services rows */
+  .svc { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .svc-row { display: grid; grid-template-columns: 90px 1fr 1.2fr auto; gap: 24px; align-items: center; padding: 34px 0; border-bottom: 1px solid var(--line); }
+  .svc-row h3 { font-size: clamp(1.8rem, 4vw, 3.1rem); font-weight: 600; }
+  .svc-row p { color: var(--mute); }
+  .svc-row a { color: var(--acc); font-weight: 600; text-decoration: none; }
+
+  /* Track */
+  .track-form { max-width: 620px; }
+  .track-form label { display: block; margin-bottom: 10px; font-weight: 600; }
+  .track-input { display: flex; flex-wrap: wrap; gap: 12px; }
+  .track-input input {
+    flex: 1 1 240px;
+    padding: 15px 18px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text);
+    font: 500 1.05rem var(--body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .track-input input::placeholder { color: #5f656d; text-transform: none; letter-spacing: 0; }
+  .track-input input[aria-invalid="true"] { border-color: #ff8a8a; }
+  .help { margin-top: 12px; font-size: 0.9rem; color: var(--mute); }
+  .error { margin-top: 12px; color: #ffb4b4; font-weight: 500; }
+  .track-result { margin-top: 48px; padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); }
+  .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+  .result-head h3 { margin-top: 8px; font-size: 1.8rem; }
+  .status { padding: 6px 14px; border-radius: 999px; background: var(--acc); color: var(--acc-ink); font-weight: 600; font-size: 0.9rem; }
+  .track-result .map { margin: 6px 0 24px; }
+  .progress { height: 6px; overflow: hidden; border-radius: 999px; background: var(--line); }
+  .progress i { display: block; width: 0; height: 100%; background: var(--acc); transition: width 0.1s linear; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin: 26px 0 0; }
+  .stats dt { font-family: var(--mono); font-size: 0.8rem; color: var(--mute); }
+  .stats dd { margin: 6px 0 0; font: 500 1.3rem var(--display); }
+
+  /* About statement */
+  .statement h2 { margin: 14px 0 26px; font-size: clamp(2.4rem, 5.6vw, 5rem); font-weight: 600; max-width: 16em; }
+  .statement h2 em { font-style: normal; color: var(--acc); }
+  .statement > p { max-width: 36em; color: var(--mute); font-size: 1.1rem; }
+
+  /* Contact */
+  .contact-grid { display: grid; grid-template-columns: auto 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
+  .cta-circle {
+    display: grid;
+    place-items: center;
+    width: min(260px, 60vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--acc);
+    color: var(--acc-ink);
+    font: 600 1.4rem var(--display);
+    text-decoration: none;
+    text-align: center;
+    transition: transform 0.4s ease;
+  }
+  .cta-circle:hover { transform: scale(1.04); }
+  .contact h2 { margin: 14px 0 22px; font-size: clamp(2.6rem, 6vw, 5.4rem); font-weight: 700; }
+  .contact p + p { margin-top: 8px; }
+
+  /* Footer */
+  .foot { padding: 40px 0 28px; border-top: 1px solid var(--line); overflow: hidden; }
+  .foot-word { font: 700 clamp(3rem, 13vw, 12rem)/0.85 var(--display); letter-spacing: -0.05em; white-space: nowrap; }
+  .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 28px; }
+  .foot-row a { text-decoration: none; }
+
+  /* Reveal on scroll (only hidden when JavaScript is running) */
+  .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 960px) {
+    .menu, .bar > .btn-acc { display: none; }
+    .burger { display: block; }
+    .top.is-open .menu {
+      position: absolute;
+      top: 76px;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 8px 24px 20px;
+      background: var(--bg);
+    }
+    .top.is-open .menu a { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+    .hero-bottom, .contact-grid { grid-template-columns: 1fr; }
+    .svc-row { grid-template-columns: 1fr; gap: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .pre { display: none; }
+    .line > span { transform: none; animation: none; }
+    .ticker-track, .hero .map { animation: none; }
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="pre" id="pre" aria-hidden="true">
+    <div class="pre-top mono"><span>TNU Logistics</span><span>Loading</span></div>
+    <div class="pre-num"><span id="pre-num">0</span>%</div>
+    <div class="pre-bar"><i id="pre-bar"></i></div>
+  </div>
+
+  <header class="top" id="top-bar">
+    <div class="wrap bar">
+      <a class="brand" href="#top" aria-label="TNU Logistics home">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.2h6.1L9.4 22 20 10.4h-6.3L13.5 2Z"/></svg>
+        <span>TNU Logistics</span>
+      </a>
+      <nav class="menu" id="menu" aria-label="Main">
+        <a href="#services">Services</a>
+        <a href="#track">Track a flight</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="btn-acc" href="#contact">Get a quote ↗</a>
+      <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero wrap" id="top">
+      <div class="hero-top mono">
+        <span>01 — Road · Sea · Air freight</span>
+        <span>Live flight tracking</span>
+      </div>
+
+      <h1>
+        <span class="line"><span>Freight</span></span>
+        <span class="line"><span class="outline">that keeps</span></span>
+        <span class="line"><span>its schedule.</span></span>
+      </h1>
+
+      <div class="hero-bottom">
+        <div>
+          <p class="lead">Clear quotes, steady updates and a team that answers the phone. Track any flight in seconds.</p>
+          <a class="btn-acc" href="#contact">Get a quote ↗</a>
+          <a class="text-link" href="#track">Track a flight</a>
+        </div>
+
+        <svg class="map" viewBox="0 0 800 400" aria-hidden="true" focusable="false">
+          <defs>
+            <pattern id="grid-h" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.07)"/>
+            </pattern>
+            <filter id="soft-h" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+          </defs>
+          <rect width="800" height="400" fill="url(#grid-h)"/>
+          <path id="hero-route" d="M120 290 Q400 40 680 170" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-dasharray="6 8"/>
+          <path id="hero-trail" d="M120 290 Q400 40 680 170" fill="none" stroke="#d4ff3a" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="120" cy="290" r="6" fill="#d4ff3a"/>
+          <circle cx="680" cy="170" r="6" fill="#ecebe6"/>
+          <g id="hero-shadow" opacity="0.4" filter="url(#soft-h)"><path data-plane fill="#000"/></g>
+          <g id="hero-plane"><path data-plane fill="#ecebe6"/></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Ticker -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Road freight</span><span>Sea freight</span><span>Air freight</span><span>Live tracking</span><span>Clear quotes</span>
+        <span>Road freight</span><span>Sea freight</span><span>Air freight</span><span>Live tracking</span><span>Clear quotes</span>
+      </div>
+    </div>
+
+    <!-- Services -->
+    <section class="sec" id="services">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <p class="mono">02 — Services</p>
+            <h2>Three ways to move cargo.</h2>
+          </div>
+          <p>Pick the mode that fits the cargo, budget and deadline. TNU plans the rest.</p>
+        </div>
+        <ul class="svc">
+          <li class="svc-row reveal">
+            <span class="mono">2.1</span>
+            <h3>Road freight</h3>
+            <p>Full and part loads with flexible scheduling and clear delivery windows.</p>
+            <a href="#contact">Request ↗</a>
+          </li>
+          <li class="svc-row reveal">
+            <span class="mono">2.2</span>
+            <h3>Sea freight</h3>
+            <p>Full container loads and consolidation, with careful documentation at every port.</p>
+            <a href="#contact">Request ↗</a>
+          </li>
+          <li class="svc-row reveal">
+            <span class="mono">2.3</span>
+            <h3>Air freight</h3>
+            <p>Time-critical cargo on scheduled and charter flights, planned around the deadline.</p>
+            <a href="#contact">Request ↗</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Flight tracker -->
+    <section class="sec sec-alt" id="track">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <p class="mono">03 — Live tracking</p>
+            <h2>Track a flight.</h2>
+          </div>
+          <p>Enter a flight code to see its route, progress and estimated arrival.</p>
+        </div>
+
+        <form class="track-form reveal" id="track-form" novalidate>
+          <label for="flight-code">Flight code</label>
+          <div class="track-input">
+            <input id="flight-code" name="code" type="text" placeholder="e.g. EK 201" autocomplete="off" maxlength="9" aria-describedby="track-help track-error">
+            <button class="btn-acc" type="submit">Track ↗</button>
+          </div>
+          <p class="help" id="track-help">Demo mode shows simulated flights. Connect a live flight data service to show real ones.</p>
+          <p class="error" id="track-error" role="alert" hidden>Enter a valid flight code, such as EK 201.</p>
+        </form>
+
+        <div class="track-result" id="track-result" hidden>
+          <div class="result-head">
+            <div>
+              <p class="mono" id="res-code"></p>
+              <h3 id="res-route"></h3>
+            </div>
+            <span class="status">In flight</span>
+          </div>
+
+          <svg class="map" viewBox="0 0 800 400" role="img" aria-labelledby="map-title">
+            <title id="map-title">Flight route map</title>
+            <defs>
+              <pattern id="grid-t" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.07)"/>
+              </pattern>
+              <filter id="soft-t" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+            </defs>
+            <rect width="800" height="400" fill="#101214"/>
+            <rect width="800" height="400" fill="url(#grid-t)"/>
+            <path id="t-route" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-dasharray="6 8"/>
+            <path id="t-trail" fill="none" stroke="#d4ff3a" stroke-width="3" stroke-linecap="round"/>
+            <circle id="t-dot-a" r="6" fill="#d4ff3a"/>
+            <circle id="t-dot-b" r="6" fill="#ecebe6"/>
+            <text id="t-label-a" fill="#ecebe6"></text>
+            <text id="t-label-b" fill="#ecebe6"></text>
+            <g id="t-shadow" opacity="0.4" filter="url(#soft-t)"><path data-plane fill="#000"/></g>
+            <g id="t-plane"><path data-plane fill="#ecebe6"/></g>
+          </svg>
+
+          <div class="progress" role="progressbar" aria-label="Flight progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="res-progress"><i id="res-bar"></i></div>
+
+          <dl class="stats">
+            <div><dt>Progress</dt><dd id="res-pct">0%</dd></div>
+            <div><dt>Altitude</dt><dd id="res-alt"></dd></div>
+            <div><dt>Speed</dt><dd id="res-speed"></dd></div>
+            <div><dt>Est. arrival</dt><dd id="res-eta"></dd></div>
+          </dl>
+          <p class="help">Simulated data for demo purposes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="sec" id="about">
+      <div class="wrap statement reveal">
+        <p class="mono">04 — About</p>
+        <h2>We handle the logistics, <em>so you can handle the customers.</em></h2>
+        <p>One contact from quote to delivery, costs explained before you approve, and an update at every milestone.</p>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="sec sec-alt contact" id="contact">
+      <div class="wrap contact-grid">
+        <a class="cta-circle reveal" href="mailto:info@example.com">Get a quote ↗</a>
+        <div class="reveal">
+          <p class="mono">05 — Start a shipment</p>
+          <h2>Let's move the next run.</h2>
+          <p>[Phone number]</p>
+          <p>[Email address]</p>
+          <p>[Office address]</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-word outline" aria-hidden="true">TNU LOGISTICS</div>
+      <div class="foot-row mono">
+        <span>© <span id="year">2026</span> TNU Logistics. All rights reserved.</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    document.documentElement.classList.add('js');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var PLANE = "M12 0 L4 -3 L-2 -14 L-5 -14 L-2 -3 L-10 -6 L-12 -10 L-14 -10 L-12 -2 L-12 2 L-14 10 L-12 10 L-10 6 L-2 3 L-5 14 L-2 14 L4 3 Z";
+    document.querySelectorAll('[data-plane]').forEach(function (p) { p.setAttribute('d', PLANE); });
+
+    // Scroll reveal
+    var revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !reduce) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.15 });
+      revealEls.forEach(function (el) { io.observe(el); });
+    } else {
+      revealEls.forEach(function (el) { el.classList.add('in'); });
+    }
+
+    // Preloader counter
+    var pre = document.getElementById('pre');
+    var num = document.getElementById('pre-num');
+    var bar = document.getElementById('pre-bar');
+    function donePre() { pre.classList.add('done'); }
+    if (reduce) {
+      donePre();
+    } else {
+      var t0 = null;
+      requestAnimationFrame(function step(now) {
+        if (t0 === null) t0 = now;
+        var k = Math.min(1, (now - t0) / 1400);
+        var v = Math.round(k * 100);
+        num.textContent = v;
+        bar.style.width = v + '%';
+        if (k < 1) requestAnimationFrame(step); else donePre();
+      });
+    }
+
+    // Header
+    var bar2 = document.getElementById('top-bar');
+    var burger = document.querySelector('.burger');
+    function onScroll() { bar2.classList.toggle('is-solid', window.scrollY > 40); }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    burger.addEventListener('click', function () {
+      var open = bar2.classList.toggle('is-open');
+      burger.setAttribute('aria-expanded', String(open));
+      burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+    document.querySelectorAll('#menu a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        bar2.classList.remove('is-open');
+        burger.setAttribute('aria-expanded', 'false');
+        burger.setAttribute('aria-label', 'Open menu');
+      });
+    });
+
+    // Map helpers
+    var AIRPORTS = {
+      DXB: { city: 'Dubai', lat: 25.25, lon: 55.36 },
+      LHR: { city: 'London', lat: 51.47, lon: -0.45 },
+      SIN: { city: 'Singapore', lat: 1.36, lon: 103.99 },
+      FRA: { city: 'Frankfurt', lat: 50.03, lon: 8.57 },
+      DOH: { city: 'Doha', lat: 25.27, lon: 51.61 },
+      JFK: { city: 'New York', lat: 40.64, lon: -73.78 },
+      HKG: { city: 'Hong Kong', lat: 22.31, lon: 113.92 },
+      BOM: { city: 'Mumbai', lat: 19.09, lon: 72.87 }
+    };
+    var ROUTES = [['DXB', 'LHR'], ['DXB', 'SIN'], ['DOH', 'FRA'], ['DXB', 'BOM'], ['LHR', 'JFK'], ['SIN', 'HKG'], ['FRA', 'DXB']];
+
+    function project(lat, lon) {
+      return { x: (lon + 180) / 360 * 800, y: (90 - lat) / 180 * 400 };
+    }
+    function routeD(a, b) {
+      var p = project(a.lat, a.lon), q = project(b.lat, b.lon);
+      var mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+      var d = Math.hypot(q.x - p.x, q.y - p.y);
+      return 'M' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) +
+             ' Q' + mx.toFixed(1) + ' ' + (my - d * 0.35).toFixed(1) +
+             ' ' + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+    }
+    function placePlane(f, t) {
+      var tt = Math.min(Math.max(t, 0), 1);
+      var len = f.route.getTotalLength();
+      var p = f.route.getPointAtLength(tt * len);
+      var a = f.route.getPointAtLength(Math.max(0, tt - 0.01) * len);
+      var b = f.route.getPointAtLength(Math.min(1, tt + 0.01) * len);
+      var angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      f.plane.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + angle.toFixed(1) + ') scale(1.4)');
+      f.shadow.setAttribute('transform', 'translate(' + (p.x + 10).toFixed(1) + ' ' + (p.y + 18).toFixed(1) + ') rotate(' + angle.toFixed(1) + ') scale(1.4)');
+      f.trail.setAttribute('stroke-dasharray', len + ' ' + len);
+      f.trail.setAttribute('stroke-dashoffset', String(len * (1 - tt)));
+    }
+
+    // Hero loop
+    var heroF = {
+      route: document.getElementById('hero-route'),
+      trail: document.getElementById('hero-trail'),
+      shadow: document.getElementById('hero-shadow'),
+      plane: document.getElementById('hero-plane')
+    };
+    var HERO_MS = 9000, heroStart = null;
+    function heroFrame(now) {
+      if (heroStart === null) heroStart = now;
+      placePlane(heroF, ((now - heroStart) % HERO_MS) / HERO_MS);
+      requestAnimationFrame(heroFrame);
+    }
+    if (reduce) placePlane(heroF, 0.6); else requestAnimationFrame(heroFrame);
+
+    // Flight tracker
+    var T = {
+      route: document.getElementById('t-route'),
+      trail: document.getElementById('t-trail'),
+      shadow: document.getElementById('t-shadow'),
+      plane: document.getElementById('t-plane'),
+      dotA: document.getElementById('t-dot-a'),
+      dotB: document.getElementById('t-dot-b'),
+      labelA: document.getElementById('t-label-a'),
+      labelB: document.getElementById('t-label-b')
+    };
+    var form = document.getElementById('track-form');
+    var input = document.getElementById('flight-code');
+    var err = document.getElementById('track-error');
+    var result = document.getElementById('track-result');
+    var trackRaf = null;
+
+    function parseCode(raw) {
+      var s = raw.toUpperCase().replace(/\s+/g, '');
+      var m = s.match(/^([A-Z]{2,3})(\d{1,4})$/);
+      return m ? { code: m[1] + ' ' + m[2] } : null;
+    }
+    function hash(str) {
+      var h = 0;
+      for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    function setProgress(t) {
+      var pct = Math.round(t * 100);
+      document.getElementById('res-bar').style.width = pct + '%';
+      document.getElementById('res-progress').setAttribute('aria-valuenow', String(pct));
+      document.getElementById('res-pct').textContent = pct + '%';
+    }
+    function showFlight(parsed) {
+      var h = hash(parsed.code);
+      var route = ROUTES[h % ROUTES.length];
+      var a = AIRPORTS[route[0]], b = AIRPORTS[route[1]];
+      var target = 0.2 + ((h >>> 4) % 60) / 100;
+
+      var d = routeD(a, b);
+      T.route.setAttribute('d', d);
+      T.trail.setAttribute('d', d);
+
+      var pa = project(a.lat, a.lon), pb = project(b.lat, b.lon);
+      T.dotA.setAttribute('cx', pa.x); T.dotA.setAttribute('cy', pa.y);
+      T.dotB.setAttribute('cx', pb.x); T.dotB.setAttribute('cy', pb.y);
+      T.labelA.setAttribute('x', pa.x + 12); T.labelA.setAttribute('y', pa.y - 12); T.labelA.textContent = route[0];
+      T.labelB.setAttribute('x', pb.x + 12); T.labelB.setAttribute('y', pb.y - 12); T.labelB.textContent = route[1];
+
+      result.hidden = false;
+      document.getElementById('res-code').textContent = 'Flight ' + parsed.code;
+      document.getElementById('res-route').textContent = a.city + ' (' + route[0] + ') to ' + b.city + ' (' + route[1] + ')';
+      document.getElementById('res-alt').textContent = (30000 + (h % 6) * 1000).toLocaleString() + ' ft';
+      document.getElementById('res-speed').textContent = (450 + (h % 70)) + ' kt';
+      var remaining = Math.round((180 + (h % 360)) * (1 - target));
+      document.getElementById('res-eta').textContent =
+        new Date(Date.now() + remaining * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      cancelAnimationFrame(trackRaf);
+      var duration = reduce ? 0 : 2800, startT = null;
+      function step(now) {
+        if (startT === null) startT = now;
+        var k = duration ? Math.min(1, (now - startT) / duration) : 1;
+        var t = target * (1 - Math.pow(1 - k, 3));
+        placePlane(T, t);
+        setProgress(t);
+        if (k < 1) trackRaf = requestAnimationFrame(step);
+      }
+      trackRaf = requestAnimationFrame(step);
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var parsed = parseCode(input.value);
+      if (!parsed) {
+        err.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        result.hidden = true;
+        cancelAnimationFrame(trackRaf);
+        input.focus();
+        return;
+      }
+      err.hidden = true;
+      input.removeAttribute('aria-invalid');
+      showFlight(parsed);
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+  })();
+  </script>
+</body>
+</html>
