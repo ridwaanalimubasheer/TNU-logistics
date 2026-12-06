@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08090a">
+<title>TNU driver location</title>
+<style>
+  :root { --bg: #08090a; --panel: #101214; --line: #2a2e33; --text: #ecebe6; --mute: #8a9097; --acc: #d4ff3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 6px; font-size: 1.6rem; }
+  .lead { margin: 0 0 18px; color: var(--mute); }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; }
+  input { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: #fff; font: inherit; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+  .link { padding: 0; margin: 0; width: auto; border: 0; background: none; color: var(--mute); font: inherit; text-decoration: underline; cursor: pointer; }
+  .note { margin: 0; font-size: 0.88rem; color: var(--mute); }
+  button.main { margin-top: 18px; width: 100%; padding: 16px; border: 0; border-radius: 999px; background: var(--acc); color: #0a0b00; font: 600 1.05rem system-ui, sans-serif; cursor: pointer; }
+  button.main.stop { background: #333; color: #fff; }
+  button.main:disabled { opacity: 0.6; }
+  .card { margin-top: 22px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: center; }
+  .card[hidden] { display: none; }
+  .card .label { margin: 0; color: var(--mute); }
+  .code { margin: 8px 0 6px; font: 700 2.6rem ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: var(--acc); }
+  .copy { margin-top: 8px; width: auto; padding: 10px 18px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; text-align: left; }
+  .stat { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .stat small { display: block; color: var(--mute); }
+  .stat b { font-size: 1.05rem; }
+  #status { min-height: 3em; margin-top: 16px; color: var(--mute); }
+  #status.bad { color: #ffb4b4; }
+  .foot { margin-top: 18px; }
+</style>
+</head>
+<body>
+  <h1>Driver location</h1>
+  <p class="lead">Enter the shipment number, tap Share location, and give the code to the customer.</p>
+
+  <label for="ship">Shipment number</label>
+  <input id="ship" placeholder="TNU 40215" autocomplete="off">
+
+  <div id="tok-wrap">
+    <label for="tok">GitHub token</label>
+    <input id="tok" type="password" autocomplete="off">
+  </div>
+  <div class="row">
+    <p class="note" id="tok-note"></p>
+    <button class="link" id="forget" type="button" hidden>Forget token</button>
+  </div>
+
+  <button id="go" class="main" type="button">Share location</button>
+
+  <div class="card" id="code-box" hidden>
+    <p class="label">Give this code to the customer</p>
+    <p class="code" id="code"></p>
+    <p class="label" id="expiry"></p>
+    <button class="copy" id="copy" type="button">Copy code</button>
+    <div class="stats">
+      <div class="stat"><small>Last sent</small><b id="last">Not yet</b></div>
+      <div class="stat"><small>Updates sent</small><b id="count">0</b></div>
+      <div class="stat"><small>GPS accuracy</small><b id="acc">-</b></div>
+      <div class="stat"><small>Status</small><b id="live">Starting</b></div>
+    </div>
+  </div>
+
+  <p id="status" role="status"></p>
+  <p class="note foot">Your location is sent about once a minute while this page is open and sharing is on. Keep the screen on. Tap Stop sharing to end it.</p>
+
+<script>
+(function () {
+  var OWNER = 'ridwaanalimubasheer', REPO = 'TNU-logistics', BRANCH = 'main';
+  var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/live/locations.json';
+  var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/live/';
+  var TOKEN_ERR = 'GitHub did not accept the token. Enter a new one.';
+
+  function $(id) { return document.getElementById(id); }
+  var shipInput = $('ship'), tokInput = $('tok'), tokWrap = $('tok-wrap'), tokNote = $('tok-note');
+  var forget = $('forget'), go = $('go'), statusEl = $('status'), codeBox = $('code-box');
+  var codeText = $('code'), expiry = $('expiry'), copyBtn = $('copy');
+  var lastEl = $('last'), countEl = $('count'), accEl = $('acc'), liveEl = $('live');
+
+  var watchId = null, code = null, saved = false, lastSent = 0, busy = false, sent = 0, wakeLock = null;
+
+  function say(msg, bad) { statusEl.textContent = msg; statusEl.className = bad ? 'bad' : ''; }
+
+  function showTokenField(show) {
+    tokWrap.hidden = !show;
+    forget.hidden = show;
+    tokNote.textContent = show
+      ? 'Saved on this phone only. Use a fine-grained GitHub token with Contents read and write access to this repository.'
+      : 'Token saved on this phone.';
+  }
+
+  shipInput.value = localStorage.getItem('tnu_ship') || '';
+  var savedToken = localStorage.getItem('tnu_token') || '';
+  tokInput.value = savedToken;
+  showTokenField(!savedToken);
+
+  forget.addEventListener('click', function () {
+    localStorage.removeItem('tnu_token');
+    tokInput.value = '';
+    showTokenField(true);
+    say('Token removed from this phone.');
+  });
+
+  function headers() {
+    return {
+      'Authorization': 'Bearer ' + tokInput.value.trim(),
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
+  }
+  function b64ToText(b64) {
+    var bin = atob(b64.replace(/\n/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function textToB64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function readLocations() {
+    var res = await fetch(API + '?ref=' + BRANCH, { headers: headers() });
+    if (res.status === 404) return { sha: undefined, data: {} };
+    if (res.status === 401 || res.status === 403) throw new Error(TOKEN_ERR);
+    if (!res.ok) throw new Error('Could not read tracking data from GitHub. Try again.');
+    var f = await res.json();
+    var data = {};
+    try { data = JSON.parse(b64ToText(f.content)); } catch (e) { data = {}; }
+    return { sha: f.sha, data: data };
+  }
+
+  // Reads the file, applies the change, and saves it. Retries if another save happened first.
+  async function updateLocations(mutate) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var cur = await readLocations();
+      var next = mutate(cur.data);
+      var body = { message: 'Update shipment location', content: textToB64(JSON.stringify(next, null, 2)), branch: BRANCH };
+      if (cur.sha) body.sha = cur.sha;
+      var res = await fetch(API, { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
+      if (res.ok) return next;
+      if (res.status === 401 || res.status === 403) throw new Error(TOKEN_ERR);
+      if (res.status !== 409 && res.status !== 422) throw new Error('GitHub could not save the update (' + res.status + '). Try again.');
+    }
+    throw new Error('Too many updates at once. Try again.');
+  }
+
+  async function getRoutes() {
+    var res = await fetch(RAW + 'shipments.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('Could not load shipments. Check your connection.');
+    return res.json();
+  }
+
+  function randomCode() {
+    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var r = new Uint32Array(6);
+    crypto.getRandomValues(r);
+    var s = '';
+    for (var i = 0; i < 6; i++) s += alphabet[r[i] % alphabet.length];
+    return s;
+  }
+
+  function stopWatch() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+  }
+
+  async function keepAwake(on) {
+    try {
+      if (!('wakeLock' in navigator)) return;
+      if (on) wakeLock = await navigator.wakeLock.request('screen');
+      else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { /* not supported or denied: sharing still works */ }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && code && !wakeLock) keepAwake(true);
+  });
+
+  function resetUI() {
+    code = null;
+    saved = false;
+    codeBox.hidden = true;
+    go.textContent = 'Share location';
+    go.classList.remove('stop');
+    keepAwake(false);
+  }
+
+  function sendPosition(pos) {
+    accEl.textContent = Math.round(pos.coords.accuracy) + ' m';
+    if (!code || !saved || busy) return;
+    var now = Date.now();
+    if (now - lastSent < 60000) return;
+    busy = true;
+    lastSent = now;
+    var sending = code;
+    var lat = pos.coords.latitude, lon = pos.coords.longitude;
+    var speed = (pos.coords.speed || 0) * 3.6;
+    var stamp = Math.floor(now / 1000);
+    liveEl.textContent = 'Sending';
+    updateLocations(function (d) {
+      if (d[sending]) {
+        d[sending].lat = lat;
+        d[sending].lon = lon;
+        d[sending].speed = speed;
+        d[sending].updated = stamp;
+      }
+      return d;
+    }).then(function (d) {
+      if (!d[sending]) {
+        stopWatch();
+        resetUI();
+        liveEl.textContent = 'Stopped';
+        say('This code is no longer active. Tap Share location again.', true);
+        return;
+      }
+      sent += 1;
+      countEl.textContent = String(sent);
+      lastEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      liveEl.textContent = 'Live';
+      say('Location sent. The customer can see it now.');
+    }).catch(function (e) {
+      if (e.message === TOKEN_ERR) {
+        stopWatch();
+        resetUI();
+        liveEl.textContent = 'Stopped';
+        localStorage.removeItem('tnu_token');
+        tokInput.value = '';
+        showTokenField(true);
+        say(TOKEN_ERR, true);
+        return;
+      }
+      liveEl.textContent = 'Retrying';
+      say(e.message, true);
+      lastSent = now - 45000; // try again in about 15 seconds
+    }).then(function () { busy = false; });
+  }
+
+  async function stopSharing() {
+    var old = code, wasSaved = saved;
+    stopWatch();
+    resetUI();
+    liveEl.textContent = 'Stopped';
+    if (!old || !wasSaved) { say('Sharing stopped.'); return; }
+    go.disabled = true;
+    try {
+      await updateLocations(function (d) { delete d[old]; return d; });
+      say('Sharing stopped. The code no longer works.');
+    } catch (e) {
+      say('Sharing stopped on this phone, but the code could not be removed: ' + e.message, true);
+    } finally {
+      go.disabled = false;
+    }
+  }
+
+  go.addEventListener('click', async function () {
+    if (watchId !== null) { await stopSharing(); return; }
+
+    var shipment = shipInput.value.trim().toUpperCase().replace(/\s+/g, '');
+    var token = tokInput.value.trim();
+    if (!/^TNU\d{4,8}$/.test(shipment)) { say('Enter a valid shipment number, such as TNU 40215.', true); return; }
+    if (!token) { showTokenField(true); say('Enter your GitHub token.', true); return; }
+    if (!navigator.geolocation) { say('This phone cannot share location.', true); return; }
+
+    localStorage.setItem('tnu_ship', shipment);
+    localStorage.setItem('tnu_token', token);
+    shipInput.value = shipment;
+    showTokenField(false);
+
+    go.disabled = true;
+    say('Checking shipment...');
+    try {
+      var routes = await getRoutes();
+      if (!routes[shipment]) throw new Error('Shipment not found. Check the number.');
+
+      // Show the code right away. It is saved to GitHub straight after.
+      var newCode = randomCode();
+      var expires = Math.floor(Date.now() / 1000) + 12 * 3600;
+      code = newCode;
+      codeText.textContent = newCode;
+      expiry.textContent = 'Valid until ' + new Date(expires * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      codeBox.hidden = false;
+      sent = 0;
+      countEl.textContent = '0';
+      lastEl.textContent = 'Not yet';
+      accEl.textContent = '-';
+      liveEl.textContent = 'Starting';
+      go.textContent = 'Stop sharing';
+      go.classList.add('stop');
+      keepAwake(true);
+
+      lastSent = 0;
+      watchId = navigator.geolocation.watchPosition(sendPosition, function (e) {
+        say('Location error: ' + e.message, true);
+      }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+
+      say('Code ready. Saving it so the customer can use it...');
+      await updateLocations(function (d) {
+        Object.keys(d).forEach(function (k) {
+          if (d[k].shipment === shipment || d[k].expires < Date.now() / 1000) delete d[k];
+        });
+        d[newCode] = { shipment: shipment, expires: expires };
+        return d;
+      });
+      saved = true;
+      say('Saved. Waiting for GPS...');
+    } catch (e) {
+      stopWatch();
+      resetUI();
+      liveEl.textContent = 'Stopped';
+      say(e.message, true);
+      if (e.message === TOKEN_ERR) {
+        localStorage.removeItem('tnu_token');
+        tokInput.value = '';
+        showTokenField(true);
+      }
+    } finally {
+      go.disabled = false;
+    }
+  });
+
+  copyBtn.addEventListener('click', function () {
+    if (!code) return;
+    var done = function () {
+      copyBtn.textContent = 'Copied';
+      setTimeout(function () { copyBtn.textContent = 'Copy code'; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () { say('Write the code down: ' + code); });
+    } else {
+      say('Write the code down: ' + code);
+    }
+  });
+})();
+</script>
+</body>
+</html>
