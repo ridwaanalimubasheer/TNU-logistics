@@ -20,13 +20,10 @@
 </head>
 <body>
   <h1>Driver location</h1>
-  <p>Tap Share location to get a code. Give the code to the customer so they can follow the shipment.</p>
+  <p>Enter the shipment number and tap Share location. Give the code that appears to the customer.</p>
 
   <label for="ship">Shipment number</label>
   <input id="ship" placeholder="TNU 40215" autocomplete="off">
-
-  <label for="tok">Driver token</label>
-  <input id="tok" type="password" autocomplete="off">
 
   <button id="go" type="button">Share location</button>
 
@@ -42,7 +39,7 @@
 
 <script>
 (function () {
-  var watchId = null, lastSent = 0, code = null;
+  var watchId = null, lastSent = 0, code = null, secret = null;
   var go = document.getElementById('go');
   var statusEl = document.getElementById('status');
   var codeBox = document.getElementById('code-box');
@@ -51,7 +48,6 @@
 
   function say(msg) { statusEl.textContent = msg; }
   function ship() { return document.getElementById('ship').value.trim(); }
-  function tok() { return document.getElementById('tok').value.trim(); }
 
   function post(url, body) {
     return fetch(url, {
@@ -68,8 +64,8 @@
     if (now - lastSent < 30000) return;
     lastSent = now;
     post('api/ping.php', {
-      token: tok(),
       code: code,
+      secret: secret,
       lat: pos.coords.latitude,
       lon: pos.coords.longitude,
       speed: (pos.coords.speed || 0) * 3.6
@@ -85,10 +81,11 @@
       navigator.geolocation.clearWatch(watchId);
       watchId = null;
     }
-    if (code) {
-      post('api/stop.php', { token: tok(), code: code }).catch(function () {});
+    if (code && secret) {
+      post('api/stop.php', { code: code, secret: secret }).catch(function () {});
     }
     code = null;
+    secret = null;
     codeBox.hidden = true;
     go.textContent = 'Share location';
     go.classList.remove('stop');
@@ -98,13 +95,13 @@
   go.addEventListener('click', function () {
     if (watchId !== null) { stopSharing(); return; }
     if (!/^TNU\s?\d{4,8}$/i.test(ship())) { say('Enter a valid shipment number, such as TNU 40215.'); return; }
-    if (!tok()) { say('Enter your driver token.'); return; }
     if (!navigator.geolocation) { say('This phone cannot share location.'); return; }
 
     say('Creating code...');
-    post('api/share.php', { token: tok(), shipment: ship() }).then(function (r) {
+    post('api/share.php', { shipment: ship() }).then(function (r) {
       if (!r.ok) { say(r.data.error || 'Could not create a code.'); return; }
       code = r.data.code;
+      secret = r.data.secret;
       codeText.textContent = code;
       expiry.textContent = 'Valid until ' + new Date(r.data.expires * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       codeBox.hidden = false;

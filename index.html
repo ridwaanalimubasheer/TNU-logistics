@@ -7,6 +7,8 @@
 <meta name="description" content="Road, sea and air freight with clear quotes, steady updates and live shipment tracking.">
 <meta name="theme-color" content="#08090a">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -801,5 +803,13 @@
     document.getElementById('year').textContent = new Date().getFullYear();
   })();
   </script>
+<script>
+  // Register the service worker so the site installs as an app and loads offline.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
