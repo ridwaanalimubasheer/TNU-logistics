@@ -28,3 +28,22 @@ function read_json($name) {
 function write_json($name, $data) {
   file_put_contents(data_path($name), json_encode($data), LOCK_EX);
 }
+// Returns an id for the driver whose token matches, or null.
+function driver_id($token) {
+  foreach (cfg()['driver_tokens'] as $t) {
+    if (hash_equals($t, $token)) {
+      return hash('sha256', $t);
+    }
+  }
+  return null;
+}
+// Removes codes whose time has run out.
+function purge_expired($shares) {
+  $now = time();
+  foreach ($shares as $code => $share) {
+    if ($share['expires'] < $now) {
+      unset($shares[$code]);
+    }
+  }
+  return $shares;
+}

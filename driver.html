@@ -11,13 +11,16 @@
   input { width: 100%; padding: 14px; border: 1px solid #333; border-radius: 10px; background: #101214; color: #fff; font: inherit; }
   button { margin-top: 20px; width: 100%; padding: 16px; border: 0; border-radius: 999px; background: #d4ff3a; color: #0a0b00; font: 600 1rem system-ui, sans-serif; cursor: pointer; }
   button.stop { background: #333; color: #fff; }
+  #code-box { margin-top: 24px; padding: 20px; border: 1px solid #333; border-radius: 16px; text-align: center; }
+  #code-box p { margin: 0; color: #a3b3c9; }
+  .code { margin: 10px 0; font: 700 2.4rem ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: #d4ff3a; }
   #status { min-height: 3em; margin-top: 18px; color: #a3b3c9; }
   .note { margin-top: 24px; font-size: 0.9rem; color: #8a9097; }
 </style>
 </head>
 <body>
   <h1>Driver location</h1>
-  <p>Share your location with the customer for one shipment.</p>
+  <p>Tap Share location to get a code. Give the code to the customer so they can follow the shipment.</p>
 
   <label for="ship">Shipment number</label>
   <input id="ship" placeholder="TNU 40215" autocomplete="off">
@@ -25,37 +28,51 @@
   <label for="tok">Driver token</label>
   <input id="tok" type="password" autocomplete="off">
 
-  <button id="go" type="button">Start sharing location</button>
+  <button id="go" type="button">Share location</button>
+
+  <div id="code-box" hidden>
+    <p>Give this code to the customer</p>
+    <p class="code" id="code"></p>
+    <p id="expiry"></p>
+  </div>
+
   <p id="status" role="status"></p>
 
-  <p class="note">Your location is sent only while this page is open and sharing is on. Tap Stop to end sharing. Customers see only the shipment you enter here.</p>
+  <p class="note">Your location is sent only while this page is open and sharing is on. Tap Stop sharing to end it. The code stops working when sharing ends.</p>
 
 <script>
 (function () {
-  var watchId = null, lastSent = 0;
+  var watchId = null, lastSent = 0, code = null;
   var go = document.getElementById('go');
-  var status = document.getElementById('status');
+  var statusEl = document.getElementById('status');
+  var codeBox = document.getElementById('code-box');
+  var codeText = document.getElementById('code');
+  var expiry = document.getElementById('expiry');
 
-  function say(msg) { status.textContent = msg; }
-  function shipment() { return document.getElementById('ship').value.trim(); }
-  function token() { return document.getElementById('tok').value.trim(); }
+  function say(msg) { statusEl.textContent = msg; }
+  function ship() { return document.getElementById('ship').value.trim(); }
+  function tok() { return document.getElementById('tok').value.trim(); }
+
+  function post(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    });
+  }
 
   function send(pos) {
     var now = Date.now();
     if (now - lastSent < 30000) return;
     lastSent = now;
-    fetch('api/ping.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        token: token(),
-        shipment: shipment(),
-        lat: pos.coords.latitude,
-        lon: pos.coords.longitude,
-        speed: (pos.coords.speed || 0) * 3.6
-      })
-    }).then(function (res) {
-      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    post('api/ping.php', {
+      token: tok(),
+      code: code,
+      lat: pos.coords.latitude,
+      lon: pos.coords.longitude,
+      speed: (pos.coords.speed || 0) * 3.6
     }).then(function (r) {
       say(r.ok ? 'Location sent at ' + new Date().toLocaleTimeString() : (r.data.error || 'Could not send location'));
     }).catch(function () {
@@ -63,25 +80,44 @@
     });
   }
 
-  go.addEventListener('click', function () {
+  function stopSharing() {
     if (watchId !== null) {
       navigator.geolocation.clearWatch(watchId);
       watchId = null;
-      go.textContent = 'Start sharing location';
-      go.classList.remove('stop');
-      say('Sharing stopped.');
-      return;
     }
-    if (!/^TNU\s?\d{4,8}$/i.test(shipment())) { say('Enter a valid shipment number, such as TNU 40215.'); return; }
-    if (!token()) { say('Enter your driver token.'); return; }
+    if (code) {
+      post('api/stop.php', { token: tok(), code: code }).catch(function () {});
+    }
+    code = null;
+    codeBox.hidden = true;
+    go.textContent = 'Share location';
+    go.classList.remove('stop');
+    say('Sharing stopped. The code no longer works.');
+  }
+
+  go.addEventListener('click', function () {
+    if (watchId !== null) { stopSharing(); return; }
+    if (!/^TNU\s?\d{4,8}$/i.test(ship())) { say('Enter a valid shipment number, such as TNU 40215.'); return; }
+    if (!tok()) { say('Enter your driver token.'); return; }
     if (!navigator.geolocation) { say('This phone cannot share location.'); return; }
-    lastSent = 0;
-    watchId = navigator.geolocation.watchPosition(send, function (e) {
-      say('Location error: ' + e.message);
-    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
-    go.textContent = 'Stop sharing';
-    go.classList.add('stop');
-    say('Waiting for GPS...');
+
+    say('Creating code...');
+    post('api/share.php', { token: tok(), shipment: ship() }).then(function (r) {
+      if (!r.ok) { say(r.data.error || 'Could not create a code.'); return; }
+      code = r.data.code;
+      codeText.textContent = code;
+      expiry.textContent = 'Valid until ' + new Date(r.data.expires * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      codeBox.hidden = false;
+      lastSent = 0;
+      watchId = navigator.geolocation.watchPosition(send, function (e) {
+        say('Location error: ' + e.message);
+      }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+      go.textContent = 'Stop sharing';
+      go.classList.add('stop');
+      say('Waiting for GPS...');
+    }).catch(function () {
+      say('No connection. Try again.');
+    });
   });
 })();
 </script>
