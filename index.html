@@ -362,7 +362,7 @@
             <input id="flight-code" name="code" type="text" placeholder="e.g. EK 201" autocomplete="off" maxlength="9" aria-describedby="track-help track-error">
             <button class="btn-acc" type="submit">Track ↗</button>
           </div>
-          <p class="help" id="track-help">Demo mode shows simulated flights. Connect a live flight data service to show real ones.</p>
+          <p class="help" id="track-help">Live flight data. Enter the flight number, for example EK 201.</p>
           <p class="error" id="track-error" role="alert" hidden>Enter a valid flight code, such as EK 201.</p>
         </form>
 
@@ -372,7 +372,7 @@
               <p class="mono" id="res-code"></p>
               <h3 id="res-route"></h3>
             </div>
-            <span class="status">In flight</span>
+            <span class="status">Live</span>
           </div>
 
           <svg class="map" viewBox="0 0 800 400" role="img" aria-labelledby="map-title">
@@ -398,12 +398,12 @@
           <div class="progress" role="progressbar" aria-label="Flight progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="res-progress"><i id="res-bar"></i></div>
 
           <dl class="stats">
-            <div><dt>Progress</dt><dd id="res-pct">0%</dd></div>
+            <div><dt>Status</dt><dd id="res-pct"></dd></div>
             <div><dt>Altitude</dt><dd id="res-alt"></dd></div>
             <div><dt>Speed</dt><dd id="res-speed"></dd></div>
             <div><dt>Est. arrival</dt><dd id="res-eta"></dd></div>
           </dl>
-          <p class="help">Simulated data for demo purposes.</p>
+          <p class="help">Live data. Updates every 30 seconds.</p>
         </div>
       </div>
     </section>
@@ -425,7 +425,7 @@
             <input id="shipment-id" name="shipment" type="text" placeholder="e.g. TNU 40215" autocomplete="off" maxlength="12" aria-describedby="loc-help loc-error">
             <button class="btn-acc" type="submit">Locate ↗</button>
           </div>
-          <p class="help" id="loc-help">Demo mode shows simulated positions. Live positions come from GPS devices or a driver app, shared only with the driver's consent.</p>
+          <p class="help" id="loc-help">Positions come from the driver's phone while a delivery is in progress.</p>
           <p class="error" id="loc-error" role="alert" hidden>Enter a valid shipment number, such as TNU 40215.</p>
         </form>
 
@@ -435,7 +435,7 @@
               <p class="mono"><i class="loc-live" aria-hidden="true"></i><span id="loc-code"></span></p>
               <h3 id="loc-route"></h3>
             </div>
-            <span class="status">On route</span>
+            <span class="status">Live</span>
           </div>
 
           <svg class="map" viewBox="0 0 800 400" role="img" aria-labelledby="loc-map-title">
@@ -473,7 +473,7 @@
             <div><dt>Distance left</dt><dd id="loc-left"></dd></div>
             <div><dt>Est. arrival</dt><dd id="loc-eta"></dd></div>
           </dl>
-          <p class="help">Simulated location for demo purposes.</p>
+          <p class="help">Live data. Updates every 30 seconds.</p>
         </div>
       </div>
     </section>
@@ -571,28 +571,56 @@
     });
 
     // Map helpers
-    var AIRPORTS = {
-      DXB: { city: 'Dubai', lat: 25.25, lon: 55.36 },
-      LHR: { city: 'London', lat: 51.47, lon: -0.45 },
-      SIN: { city: 'Singapore', lat: 1.36, lon: 103.99 },
-      FRA: { city: 'Frankfurt', lat: 50.03, lon: 8.57 },
-      DOH: { city: 'Doha', lat: 25.27, lon: 51.61 },
-      JFK: { city: 'New York', lat: 40.64, lon: -73.78 },
-      HKG: { city: 'Hong Kong', lat: 22.31, lon: 113.92 },
-      BOM: { city: 'Mumbai', lat: 19.09, lon: 72.87 }
-    };
-    var ROUTES = [['DXB', 'LHR'], ['DXB', 'SIN'], ['DOH', 'FRA'], ['DXB', 'BOM'], ['LHR', 'JFK'], ['SIN', 'HKG'], ['FRA', 'DXB']];
-
-    function project(lat, lon) {
+    function hash(str) {
+      var h = 0;
+      for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    function fmtTime(ms) {
+      return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    function setText(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+    function ago(unixSeconds) {
+      var secs = Math.max(0, Math.round(Date.now() / 1000 - unixSeconds));
+      if (secs < 60) return secs + ' sec ago';
+      if (secs < 3600) return Math.round(secs / 60) + ' min ago';
+      return fmtTime(unixSeconds * 1000);
+    }
+    function kmBetween(p, q) {
+      var R = 6371, r = Math.PI / 180;
+      var dLat = (q[0] - p[0]) * r, dLon = (q[1] - p[1]) * r;
+      var s = Math.pow(Math.sin(dLat / 2), 2) +
+              Math.cos(p[0] * r) * Math.cos(q[0] * r) * Math.pow(Math.sin(dLon / 2), 2);
+      return 2 * R * Math.asin(Math.sqrt(s));
+    }
+    function worldProj(lat, lon) {
       return { x: (lon + 180) / 360 * 800, y: (90 - lat) / 180 * 400 };
     }
-    function routeD(a, b) {
-      var p = project(a.lat, a.lon), q = project(b.lat, b.lon);
-      var mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
-      var d = Math.hypot(q.x - p.x, q.y - p.y);
+    function fitProj(points) {
+      var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+      points.forEach(function (p) {
+        minLat = Math.min(minLat, p[0]); maxLat = Math.max(maxLat, p[0]);
+        minLon = Math.min(minLon, p[1]); maxLon = Math.max(maxLon, p[1]);
+      });
+      minLat -= 0.8; maxLat += 0.8; minLon -= 0.8; maxLon += 0.8;
+      var latR = maxLat - minLat, lonR = maxLon - minLon;
+      var scale = Math.min(800 / lonR, 400 / latR);
+      var ox = (800 - lonR * scale) / 2, oy = (400 - latR * scale) / 2;
+      return function (lat, lon) {
+        return { x: ox + (lon - minLon) * scale, y: oy + (maxLat - lat) * scale };
+      };
+    }
+    function routeBetween(p, q) {
+      var mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, d = Math.hypot(q.x - p.x, q.y - p.y);
       return 'M' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) +
              ' Q' + mx.toFixed(1) + ' ' + (my - d * 0.35).toFixed(1) +
              ' ' + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+    }
+    function placeAt(f, x, y, angle) {
+      f.plane.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + angle.toFixed(1) + ') scale(1.4)');
+      f.shadow.setAttribute('transform', 'translate(' + (x + 10).toFixed(1) + ' ' + (y + 18).toFixed(1) + ') rotate(' + angle.toFixed(1) + ') scale(1.4)');
     }
     function placePlane(f, t) {
       var tt = Math.min(Math.max(t, 0), 1);
@@ -600,14 +628,12 @@
       var p = f.route.getPointAtLength(tt * len);
       var a = f.route.getPointAtLength(Math.max(0, tt - 0.01) * len);
       var b = f.route.getPointAtLength(Math.min(1, tt + 0.01) * len);
-      var angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-      f.plane.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + angle.toFixed(1) + ') scale(1.4)');
-      f.shadow.setAttribute('transform', 'translate(' + (p.x + 10).toFixed(1) + ' ' + (p.y + 18).toFixed(1) + ') rotate(' + angle.toFixed(1) + ') scale(1.4)');
+      placeAt(f, p.x, p.y, Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
       f.trail.setAttribute('stroke-dasharray', len + ' ' + len);
       f.trail.setAttribute('stroke-dashoffset', String(len * (1 - tt)));
     }
 
-    // Hero loop
+    // Hero animation (illustration only)
     var heroF = {
       route: document.getElementById('hero-route'),
       trail: document.getElementById('hero-trail'),
@@ -622,7 +648,7 @@
     }
     if (reduce) placePlane(heroF, 0.6); else requestAnimationFrame(heroFrame);
 
-    // Flight tracker
+    // Flight tracking elements
     var T = {
       route: document.getElementById('t-route'),
       trail: document.getElementById('t-trail'),
@@ -637,85 +663,8 @@
     var input = document.getElementById('flight-code');
     var err = document.getElementById('track-error');
     var result = document.getElementById('track-result');
-    var trackRaf = null;
 
-    function parseCode(raw) {
-      var s = raw.toUpperCase().replace(/\s+/g, '');
-      var m = s.match(/^([A-Z]{2,3})(\d{1,4})$/);
-      return m ? { code: m[1] + ' ' + m[2] } : null;
-    }
-    function hash(str) {
-      var h = 0;
-      for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-      return h;
-    }
-    function setProgress(t) {
-      var pct = Math.round(t * 100);
-      document.getElementById('res-bar').style.width = pct + '%';
-      document.getElementById('res-progress').setAttribute('aria-valuenow', String(pct));
-      document.getElementById('res-pct').textContent = pct + '%';
-    }
-    function showFlight(parsed) {
-      var h = hash(parsed.code);
-      var route = ROUTES[h % ROUTES.length];
-      var a = AIRPORTS[route[0]], b = AIRPORTS[route[1]];
-      var target = 0.2 + ((h >>> 4) % 60) / 100;
-
-      var d = routeD(a, b);
-      T.route.setAttribute('d', d);
-      T.trail.setAttribute('d', d);
-
-      var pa = project(a.lat, a.lon), pb = project(b.lat, b.lon);
-      T.dotA.setAttribute('cx', pa.x); T.dotA.setAttribute('cy', pa.y);
-      T.dotB.setAttribute('cx', pb.x); T.dotB.setAttribute('cy', pb.y);
-      T.labelA.setAttribute('x', pa.x + 12); T.labelA.setAttribute('y', pa.y - 12); T.labelA.textContent = route[0];
-      T.labelB.setAttribute('x', pb.x + 12); T.labelB.setAttribute('y', pb.y - 12); T.labelB.textContent = route[1];
-
-      result.hidden = false;
-      document.getElementById('res-code').textContent = 'Flight ' + parsed.code;
-      document.getElementById('res-route').textContent = a.city + ' (' + route[0] + ') to ' + b.city + ' (' + route[1] + ')';
-      document.getElementById('res-alt').textContent = (30000 + (h % 6) * 1000).toLocaleString() + ' ft';
-      document.getElementById('res-speed').textContent = (450 + (h % 70)) + ' kt';
-      var remaining = Math.round((180 + (h % 360)) * (1 - target));
-      document.getElementById('res-eta').textContent =
-        new Date(Date.now() + remaining * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-      cancelAnimationFrame(trackRaf);
-      var duration = reduce ? 0 : 2800, startT = null;
-      function step(now) {
-        if (startT === null) startT = now;
-        var k = duration ? Math.min(1, (now - startT) / duration) : 1;
-        var t = target * (1 - Math.pow(1 - k, 3));
-        placePlane(T, t);
-        setProgress(t);
-        if (k < 1) trackRaf = requestAnimationFrame(step);
-      }
-      trackRaf = requestAnimationFrame(step);
-    }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var parsed = parseCode(input.value);
-      if (!parsed) {
-        err.hidden = false;
-        input.setAttribute('aria-invalid', 'true');
-        result.hidden = true;
-        cancelAnimationFrame(trackRaf);
-        input.focus();
-        return;
-      }
-      err.hidden = true;
-      input.removeAttribute('aria-invalid');
-      showFlight(parsed);
-    });
-
-    // Shipment location (demo data)
-    var LOC_ROUTES = [
-      { from: 'Sharjah', to: 'Riyadh', a: { lat: 25.35, lon: 55.4 }, b: { lat: 24.7, lon: 46.7 } },
-      { from: 'Abu Dhabi', to: 'Doha', a: { lat: 24.43, lon: 54.65 }, b: { lat: 25.28, lon: 51.53 } },
-      { from: 'Muscat', to: 'Dubai', a: { lat: 23.59, lon: 58.41 }, b: { lat: 25.2, lon: 55.3 } },
-      { from: 'Jeddah', to: 'Riyadh', a: { lat: 21.54, lon: 39.17 }, b: { lat: 24.7, lon: 46.7 } }
-    ];
+    // Shipment location elements
     var L = {
       route: document.getElementById('l-route'),
       done: document.getElementById('l-done'),
@@ -729,97 +678,155 @@
     var locInput = document.getElementById('shipment-id');
     var locErr = document.getElementById('loc-error');
     var locResult = document.getElementById('loc-result');
-    var locRaf = null;
 
-    function projR(lat, lon) {
-      return { x: (lon - 35) / 30 * 800, y: (35 - lat) / 20 * 400 };
-    }
-    function routeDR(a, b) {
-      var p = projR(a.lat, a.lon), q = projR(b.lat, b.lon);
-      var mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
-      var d = Math.hypot(q.x - p.x, q.y - p.y);
-      return 'M' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) +
-             ' Q' + mx.toFixed(1) + ' ' + (my - d * 0.35).toFixed(1) +
-             ' ' + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
-    }
-    function kmBetween(a, b) {
-      var R = 6371, r = Math.PI / 180;
-      var dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
-      var s = Math.pow(Math.sin(dLat / 2), 2) +
-              Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin(dLon / 2), 2);
-      return 2 * R * Math.asin(Math.sqrt(s));
-    }
-    function placeTruck(t) {
-      var len = L.route.getTotalLength();
-      var p = L.route.getPointAtLength(t * len);
-      L.truck.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
-      L.done.setAttribute('stroke-dasharray', len + ' ' + len);
-      L.done.setAttribute('stroke-dashoffset', String(len * (1 - t)));
+    var liveTimer = null;
+
+    function parseCode(raw) {
+      var s = raw.toUpperCase().replace(/\s+/g, '');
+      var m = s.match(/^([A-Z]{2,3})(\d{1,4})$/);
+      return m ? { code: m[1] + ' ' + m[2] } : null;
     }
     function parseShipment(raw) {
       var s = raw.toUpperCase().replace(/\s+/g, '');
       var m = s.match(/^TNU(\d{4,8})$/);
-      return m ? { id: 'TNU ' + m[1] } : null;
+      return m ? { id: 'TNU' + m[1] } : null;
     }
-    function showShipment(parsed) {
-      var h = hash(parsed.id);
-      var r = LOC_ROUTES[h % LOC_ROUTES.length];
-      var target = 0.25 + ((h >>> 5) % 55) / 100;
-      var total = kmBetween(r.a, r.b);
-      var speed = 60 + (h % 40);
-      var mins = 2 + (h % 12);
+    function startLive(fn) {
+      clearInterval(liveTimer);
+      liveTimer = setInterval(fn, 30000);
+    }
+    async function fetchJson(url) {
+      var res = await fetch(url);
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+      return data;
+    }
 
-      var d = routeDR(r.a, r.b);
+    function renderFlight(f) {
+      result.hidden = false;
+      setText('res-code', 'Flight ' + f.code);
+      setText('res-route', (f.from || 'Unknown') + ' to ' + (f.to || 'Unknown'));
+      setText('res-pct', (f.status || 'unknown').replace(/_/g, ' '));
+      document.getElementById('res-progress').style.display = 'none';
+      var live = f.live;
+      setText('res-alt', live && live.altitude != null ? Math.round(live.altitude).toLocaleString() + ' m' : 'Not available');
+      setText('res-speed', live && live.speed != null ? Math.round(live.speed) + ' km/h' : 'Not available');
+      setText('res-eta', f.eta ? fmtTime(Date.parse(f.eta)) : 'Not available');
+      T.route.setAttribute('d', '');
+      T.trail.setAttribute('d', '');
+      T.dotA.setAttribute('r', '0');
+      T.dotB.setAttribute('r', '0');
+      T.labelA.textContent = '';
+      T.labelB.textContent = '';
+      if (live && live.lat != null) {
+        T.plane.style.display = '';
+        T.shadow.style.display = '';
+        var p = worldProj(live.lat, live.lon);
+        placeAt(T, p.x, p.y, (live.heading || 0) - 90);
+      } else {
+        T.plane.style.display = 'none';
+        T.shadow.style.display = 'none';
+      }
+    }
+
+    function renderShipment(s) {
+      locResult.hidden = false;
+      setText('loc-code', 'Shipment ' + s.id);
+      setText('loc-route', s.from + ' to ' + s.to);
+      var pts = [s.fromPos, s.toPos];
+      if (s.position) pts.push([s.position.lat, s.position.lon]);
+      var proj = fitProj(pts);
+      var A = proj(s.fromPos[0], s.fromPos[1]), B = proj(s.toPos[0], s.toPos[1]);
+      var d = routeBetween(A, B);
       L.route.setAttribute('d', d);
       L.done.setAttribute('d', d);
-      var pa = projR(r.a.lat, r.a.lon), pb = projR(r.b.lat, r.b.lon);
-      L.start.setAttribute('cx', pa.x); L.start.setAttribute('cy', pa.y);
-      L.end.setAttribute('cx', pb.x); L.end.setAttribute('cy', pb.y);
-      L.labelA.setAttribute('x', pa.x + 12); L.labelA.setAttribute('y', pa.y - 12); L.labelA.textContent = r.from;
-      L.labelB.setAttribute('x', pb.x + 12); L.labelB.setAttribute('y', pb.y - 12); L.labelB.textContent = r.to;
+      L.start.setAttribute('cx', A.x); L.start.setAttribute('cy', A.y);
+      L.end.setAttribute('cx', B.x); L.end.setAttribute('cy', B.y);
+      L.labelA.setAttribute('x', A.x + 12); L.labelA.setAttribute('y', A.y - 12); L.labelA.textContent = s.from;
+      L.labelB.setAttribute('x', B.x + 12); L.labelB.setAttribute('y', B.y - 12); L.labelB.textContent = s.to;
 
-      locResult.hidden = false;
-      document.getElementById('loc-code').textContent = 'Shipment ' + parsed.id;
-      document.getElementById('loc-route').textContent = r.from + ' to ' + r.to;
-      document.getElementById('loc-speed').textContent = speed + ' km/h';
-      document.getElementById('loc-updated').textContent = mins + ' min ago';
-
-      function setLoc(t) {
-        var pct = Math.round(t * 100);
-        document.getElementById('loc-bar').style.width = pct + '%';
-        var left = total * (1 - t);
-        document.getElementById('loc-left').textContent = Math.round(left).toLocaleString() + ' km';
-        document.getElementById('loc-eta').textContent =
-          new Date(Date.now() + (left / speed) * 3600000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (!s.position) {
+        L.truck.style.display = 'none';
+        L.done.setAttribute('stroke-dasharray', '0 100000');
+        document.getElementById('loc-bar').style.width = '0%';
+        setText('loc-updated', 'No update yet');
+        setText('loc-speed', 'Not available');
+        setText('loc-left', 'Not available');
+        setText('loc-eta', 'Not available');
+        return;
       }
 
-      cancelAnimationFrame(locRaf);
-      var duration = reduce ? 0 : 2000, startT = null;
-      function step(now) {
-        if (startT === null) startT = now;
-        var k = duration ? Math.min(1, (now - startT) / duration) : 1;
-        var t = target * (1 - Math.pow(1 - k, 3));
-        placeTruck(t);
-        setLoc(t);
-        if (k < 1) locRaf = requestAnimationFrame(step);
-      }
-      locRaf = requestAnimationFrame(step);
+      L.truck.style.display = '';
+      var here = [s.position.lat, s.position.lon];
+      var P = proj(here[0], here[1]);
+      L.truck.setAttribute('transform', 'translate(' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) + ')');
+      var travelled = kmBetween(s.fromPos, here), left = kmBetween(here, s.toPos);
+      var frac = travelled + left > 0 ? travelled / (travelled + left) : 0;
+      var len = L.route.getTotalLength();
+      L.done.setAttribute('stroke-dasharray', len + ' ' + len);
+      L.done.setAttribute('stroke-dashoffset', String(len * (1 - frac)));
+      document.getElementById('loc-bar').style.width = Math.round(frac * 100) + '%';
+      var speed = s.position.speed || 0;
+      setText('loc-updated', ago(s.position.updated));
+      setText('loc-speed', speed > 1 ? Math.round(speed) + ' km/h' : 'Stopped');
+      setText('loc-left', Math.round(left).toLocaleString() + ' km (straight line)');
+      setText('loc-eta', speed > 5 ? fmtTime(Date.now() + (left / speed) * 3600000) : 'Not available');
     }
 
-    locForm.addEventListener('submit', function (e) {
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var parsed = parseCode(input.value);
+      if (!parsed) {
+        err.textContent = 'Enter a valid flight code, such as EK 201.';
+        err.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        result.hidden = true;
+        clearInterval(liveTimer);
+        input.focus();
+        return;
+      }
+      err.hidden = true;
+      input.removeAttribute('aria-invalid');
+      var load = function () {
+        return fetchJson('api/flight.php?code=' + encodeURIComponent(parsed.code)).then(renderFlight);
+      };
+      try {
+        await load();
+        startLive(function () { load().catch(function () {}); });
+      } catch (ex) {
+        clearInterval(liveTimer);
+        result.hidden = true;
+        err.textContent = ex.message;
+        err.hidden = false;
+      }
+    });
+
+    locForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       var parsed = parseShipment(locInput.value);
       if (!parsed) {
+        locErr.textContent = 'Enter a valid shipment number, such as TNU 40215.';
         locErr.hidden = false;
         locInput.setAttribute('aria-invalid', 'true');
         locResult.hidden = true;
-        cancelAnimationFrame(locRaf);
+        clearInterval(liveTimer);
         locInput.focus();
         return;
       }
       locErr.hidden = true;
       locInput.removeAttribute('aria-invalid');
-      showShipment(parsed);
+      var load = function () {
+        return fetchJson('api/shipment.php?id=' + encodeURIComponent(parsed.id)).then(renderShipment);
+      };
+      try {
+        await load();
+        startLive(function () { load().catch(function () {}); });
+      } catch (ex) {
+        clearInterval(liveTimer);
+        locResult.hidden = true;
+        locErr.textContent = ex.message;
+        locErr.hidden = false;
+      }
     });
 
     document.getElementById('year').textContent = new Date().getFullYear();

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNU driver location</title>
+<style>
+  body { margin: 0; padding: 24px; background: #08090a; color: #ecebe6; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 8px; font-size: 1.6rem; }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; }
+  input { width: 100%; padding: 14px; border: 1px solid #333; border-radius: 10px; background: #101214; color: #fff; font: inherit; }
+  button { margin-top: 20px; width: 100%; padding: 16px; border: 0; border-radius: 999px; background: #d4ff3a; color: #0a0b00; font: 600 1rem system-ui, sans-serif; cursor: pointer; }
+  button.stop { background: #333; color: #fff; }
+  #status { min-height: 3em; margin-top: 18px; color: #a3b3c9; }
+  .note { margin-top: 24px; font-size: 0.9rem; color: #8a9097; }
+</style>
+</head>
+<body>
+  <h1>Driver location</h1>
+  <p>Share your location with the customer for one shipment.</p>
+
+  <label for="ship">Shipment number</label>
+  <input id="ship" placeholder="TNU 40215" autocomplete="off">
+
+  <label for="tok">Driver token</label>
+  <input id="tok" type="password" autocomplete="off">
+
+  <button id="go" type="button">Start sharing location</button>
+  <p id="status" role="status"></p>
+
+  <p class="note">Your location is sent only while this page is open and sharing is on. Tap Stop to end sharing. Customers see only the shipment you enter here.</p>
+
+<script>
+(function () {
+  var watchId = null, lastSent = 0;
+  var go = document.getElementById('go');
+  var status = document.getElementById('status');
+
+  function say(msg) { status.textContent = msg; }
+  function shipment() { return document.getElementById('ship').value.trim(); }
+  function token() { return document.getElementById('tok').value.trim(); }
+
+  function send(pos) {
+    var now = Date.now();
+    if (now - lastSent < 30000) return;
+    lastSent = now;
+    fetch('api/ping.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: token(),
+        shipment: shipment(),
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude,
+        speed: (pos.coords.speed || 0) * 3.6
+      })
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    }).then(function (r) {
+      say(r.ok ? 'Location sent at ' + new Date().toLocaleTimeString() : (r.data.error || 'Could not send location'));
+    }).catch(function () {
+      say('No connection. Sending again at the next update.');
+    });
+  }
+
+  go.addEventListener('click', function () {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+      go.textContent = 'Start sharing location';
+      go.classList.remove('stop');
+      say('Sharing stopped.');
+      return;
+    }
+    if (!/^TNU\s?\d{4,8}$/i.test(shipment())) { say('Enter a valid shipment number, such as TNU 40215.'); return; }
+    if (!token()) { say('Enter your driver token.'); return; }
+    if (!navigator.geolocation) { say('This phone cannot share location.'); return; }
+    lastSent = 0;
+    watchId = navigator.geolocation.watchPosition(send, function (e) {
+      say('Location error: ' + e.message);
+    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+    go.textContent = 'Stop sharing';
+    go.classList.add('stop');
+    say('Waiting for GPS...');
+  });
+})();
+</script>
+</body>
+</html>

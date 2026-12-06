@@ -1,35 +1,25 @@
-# TNU Logistics app and website (draft for client review)
+# TNU Logistics live site (draft for client review)
 
-Do not publish this on the live TNU domain until the client approves it in writing.
+Do not publish on the live TNU domain until the client approves it in writing.
 
-## What is included
+## Files
+- index.html: the website, with flight tracking and shipment location.
+- driver.html: the page drivers open on their phones to share location.
+- api/: server code (PHP). Needs PHP 7.4 or newer and HTTPS hosting.
+- manifest.json and icon.svg: let phones install the site as an app.
 
-- index.html: the website, with road, sea and air services, flight tracking, and shipment location.
-- manifest.json and icon.svg: let phones install the site as an app (Add to Home Screen).
+## Setup
+1. Put the flight data API key in api/config.php. Flight data services usually need a paid plan for HTTPS.
+2. Change the driver tokens in api/config.php, one per driver.
+3. Add each shipment to api/data/shipments.json, for example:
+   {"TNU40215": {"from": "Sharjah", "to": "Riyadh", "fromLat": 25.35, "fromLon": 55.4, "toLat": 24.7, "toLon": 46.7}}
+4. Upload everything to one folder on an HTTPS host.
+5. Give each driver the driver.html link with their token.
 
-## Putting it online
+## Privacy
+- Driver locations are sent only while the driver's page is open and sharing is on.
+- Customers see only the shipment they look up, and only its last reported position.
+- Tell drivers and customers about location sharing before you start.
 
-Upload all three files to the same folder on an HTTPS host. Installing as an app needs HTTPS.
-
-## Making an Android APK
-
-This package doesn't include an APK file. After the site is online over HTTPS, you can turn it into one:
-
-1. Go to pwabuilder.com and enter the site's address.
-2. Choose Android and download the generated package.
-3. Install it with the client's Google Play developer account, or share the APK file directly.
-
-## Before launch
-
-- Replace the placeholders [Phone number], [Email address], and [Office address].
-- Replace the text logo with the client's logo, and check the services against what TNU offers.
-- Connect the contact button to the client's real email or form.
-
-## Live data
-
-Flight tracking and shipment location both use simulated data.
-
-- Flights: connect a flight data API such as AviationStack or FlightAware AeroAPI.
-- Shipments: vehicles need GPS devices or a driver app. The driver must agree to share location. Send positions to a server, and have the page read them from there. Never put API keys in the page.
-
-Customers should see only the status of their own shipment. Don't show drivers' or other people's live locations on a public page.
+## Notes
+- api/data holds stored positions. Apache blocks it from the web through .htaccess. On nginx, block that folder in the server config.
