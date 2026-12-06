@@ -7,6 +7,8 @@
 <meta name="description" content="Road, sea and air freight with clear quotes, steady updates and live flight tracking.">
 <meta name="theme-color" content="#08090a">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -199,6 +201,34 @@
     100% { box-shadow: 0 0 0 12px rgba(212, 255, 58, 0); }
   }
   @media (prefers-reduced-motion: reduce) { .loc-live { animation: none; } }
+
+  /* Contact details, offices, agents, partners */
+  .contact-lead { margin: 18px 0 28px; max-width: 34em; color: var(--mute); font-size: 1.05rem; }
+  .contact-list { align-self: center; margin: 0; padding: 0; list-style: none; }
+  .contact-list li { display: grid; gap: 4px; padding: 18px 0; border-top: 1px solid var(--line); }
+  .contact-list li:last-child { border-bottom: 1px solid var(--line); }
+  .contact-list a { font: 500 1.35rem var(--display); text-decoration: none; word-break: break-word; }
+  .contact-list a:hover, .office a:hover { color: var(--acc); }
+  .offices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 72px; }
+  .office { padding: 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); }
+  .office h3 { margin: 10px 0 12px; font-size: 1.4rem; }
+  .office p { margin-top: 8px; color: var(--mute); }
+  .office a { color: var(--text); text-decoration: none; }
+  .agents { margin-top: 56px; }
+  .agents > .mono { margin-bottom: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .chips li { padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.95rem; }
+  .partners { padding: 56px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .partners .wrap { margin-bottom: 28px; }
+  .marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .marquee__track { display: flex; align-items: center; gap: 56px; width: max-content; margin: 0; padding: 0; list-style: none; animation: marquee 40s linear infinite; }
+  .marquee:hover .marquee__track { animation-play-state: paused; }
+  .marquee img { height: 56px; width: auto; object-fit: contain; filter: grayscale(1); opacity: 0.8; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee__track { flex-wrap: wrap; justify-content: center; width: auto; animation: none; }
+    .marquee [aria-hidden="true"] { display: none; }
+  }
 
   /* Footer */
   .foot { padding: 40px 0 28px; border-top: 1px solid var(--line); overflow: hidden; }
@@ -487,16 +517,102 @@
       </div>
     </section>
 
+    <!-- Partners -->
+    <section class="partners" aria-label="Our partners">
+      <div class="wrap">
+        <p class="mono">Our Partners</p>
+      </div>
+      <div class="marquee">
+        <ul class="marquee__track">
+          <li><img src="img/partner1.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner2.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner3.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner4.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner5.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner6.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner7.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner8.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner9.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner10.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner11.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner12.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner13.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner14.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner15.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner16.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner17.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner18.png" alt="Partner logo" loading="lazy"></li>
+          <li><img src="img/partner19.png" alt="Partner logo" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner1.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner2.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner3.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner4.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner5.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner6.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner7.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner8.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner9.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner10.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner11.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner12.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner13.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner14.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner15.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner16.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner17.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner18.png" alt="" loading="lazy"></li>
+          <li aria-hidden="true"><img src="img/partner19.png" alt="" loading="lazy"></li>
+        </ul>
+      </div>
+    </section>
+
     <!-- Contact -->
     <section class="sec sec-alt contact" id="contact">
-      <div class="wrap contact-grid">
-        <a class="cta-circle reveal" href="mailto:info@example.com">Get a quote ↗</a>
-        <div class="reveal">
-          <p class="mono">06 — Start a shipment</p>
-          <h2>Let's move the next run.</h2>
-          <p>[Phone number]</p>
-          <p>[Email address]</p>
-          <p>[Office address]</p>
+      <div class="wrap">
+        <div class="contact-grid">
+          <div class="reveal">
+            <p class="mono">06 — Start a shipment</p>
+            <h2>Let's move the next run.</h2>
+            <p class="contact-lead">Ready to streamline your logistics operations and drive your business forward? Get in touch with our team today to discuss your requirements and discover how we can be your trusted logistics partner.</p>
+            <a class="cta-circle" href="mailto:info@tnulogistics.com">Get a quote ↗</a>
+          </div>
+          <ul class="contact-list reveal">
+            <li><span class="mono">Phone</span><a href="tel:+966122063235">+966 12 206 3235</a></li>
+            <li><span class="mono">Phone</span><a href="tel:+919704444498">+91 970 444 4498</a></li>
+            <li><span class="mono">Email</span><a href="mailto:info@tnulogistics.com">info@tnulogistics.com</a></li>
+          </ul>
+        </div>
+
+        <div class="offices reveal">
+          <article class="office">
+            <p class="mono">Head office</p>
+            <h3>TNU Logistics Company LLC</h3>
+            <p>Office #224, Salma Commercial Centre, Madina Road, Jeddah 23216, Saudi Arabia.</p>
+            <p><a href="tel:+966122063235">+966 12 206 3235</a><br><a href="tel:+966548532106">+966 54 853 2106</a></p>
+            <p><a href="mailto:info@tnulogistics.com">info@tnulogistics.com</a><br><a href="mailto:sales@tnulogistics.com">sales@tnulogistics.com</a></p>
+          </article>
+          <article class="office">
+            <p class="mono">Dubai, UAE</p>
+            <h3>TNU Logistics Company</h3>
+            <p>Al Nahda, Dubai, UAE.</p>
+            <p><a href="tel:+971586396694">+971 58 639 6694</a></p>
+            <p><a href="mailto:sales.dxb@tnulogistics.com">sales.dxb@tnulogistics.com</a></p>
+          </article>
+          <article class="office">
+            <p class="mono">Hyderabad, India</p>
+            <h3>TNU Logistics Pvt, Ltd</h3>
+            <p>Downtown Mall, Lakdikapul, Hyderabad, India</p>
+            <p><a href="tel:+919704444498">+91 970 444 4498</a></p>
+            <p><a href="mailto:sales@tnulogistics.com">sales@tnulogistics.com</a></p>
+          </article>
+        </div>
+
+        <div class="agents reveal">
+          <p class="mono">Our agent locations</p>
+          <ul class="chips">
+            <li>UAE</li><li>Italy</li><li>China</li><li>Vietnam</li><li>Hong Kong</li>
+            <li>UK</li><li>USA</li><li>Canada</li><li>Australia</li><li>West Africa</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -507,6 +623,7 @@
       <div class="foot-word outline" aria-hidden="true">TNU LOGISTICS</div>
       <div class="foot-row mono">
         <span>© <span id="year">2026</span> TNU Logistics. All rights reserved.</span>
+        <a href="mailto:info@tnulogistics.com">info@tnulogistics.com</a>
         <a href="#top">Back to top ↑</a>
       </div>
     </div>
@@ -832,5 +949,13 @@
     document.getElementById('year').textContent = new Date().getFullYear();
   })();
   </script>
+<script>
+  // Register the service worker so the site installs as an app and loads offline.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
