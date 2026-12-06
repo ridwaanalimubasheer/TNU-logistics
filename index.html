@@ -6,6 +6,9 @@
 <title>TNU Logistics | Road, Sea and Air Freight</title>
 <meta name="description" content="Road, sea and air freight with clear quotes, steady updates and live flight tracking.">
 <meta name="theme-color" content="#08090a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -189,6 +192,14 @@
   .contact h2 { margin: 14px 0 22px; font-size: clamp(2.6rem, 6vw, 5.4rem); font-weight: 700; }
   .contact p + p { margin-top: 8px; }
 
+  /* Shipment location */
+  .loc-live { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--acc); animation: ping 1.8s infinite; }
+  @keyframes ping {
+    0% { box-shadow: 0 0 0 0 rgba(212, 255, 58, 0.6); }
+    100% { box-shadow: 0 0 0 12px rgba(212, 255, 58, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .loc-live { animation: none; } }
+
   /* Footer */
   .foot { padding: 40px 0 28px; border-top: 1px solid var(--line); overflow: hidden; }
   .foot-word { font: 700 clamp(3rem, 13vw, 12rem)/0.85 var(--display); letter-spacing: -0.05em; white-space: nowrap; }
@@ -245,6 +256,7 @@
       <nav class="menu" id="menu" aria-label="Main">
         <a href="#services">Services</a>
         <a href="#track">Track a flight</a>
+        <a href="#location">Shipment location</a>
         <a href="#about">About</a>
         <a href="#contact">Contact</a>
       </nav>
@@ -396,10 +408,80 @@
       </div>
     </section>
 
+    <!-- Shipment location -->
+    <section class="sec" id="location">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <div>
+            <p class="mono">04 — Shipment location</p>
+            <h2>Where is my shipment?</h2>
+          </div>
+          <p>Enter a shipment number to see its last reported location on the route.</p>
+        </div>
+
+        <form class="track-form reveal" id="loc-form" novalidate>
+          <label for="shipment-id">Shipment number</label>
+          <div class="track-input">
+            <input id="shipment-id" name="shipment" type="text" placeholder="e.g. TNU 40215" autocomplete="off" maxlength="12" aria-describedby="loc-help loc-error">
+            <button class="btn-acc" type="submit">Locate ↗</button>
+          </div>
+          <p class="help" id="loc-help">Demo mode shows simulated positions. Live positions come from GPS devices or a driver app, shared only with the driver's consent.</p>
+          <p class="error" id="loc-error" role="alert" hidden>Enter a valid shipment number, such as TNU 40215.</p>
+        </form>
+
+        <div class="track-result" id="loc-result" hidden>
+          <div class="result-head">
+            <div>
+              <p class="mono"><i class="loc-live" aria-hidden="true"></i><span id="loc-code"></span></p>
+              <h3 id="loc-route"></h3>
+            </div>
+            <span class="status">On route</span>
+          </div>
+
+          <svg class="map" viewBox="0 0 800 400" role="img" aria-labelledby="loc-map-title">
+            <title id="loc-map-title">Shipment location map</title>
+            <defs>
+              <pattern id="grid-l" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.07)"/>
+              </pattern>
+            </defs>
+            <rect width="800" height="400" fill="#101214"/>
+            <rect width="800" height="400" fill="url(#grid-l)"/>
+            <path id="l-route" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-dasharray="6 8"/>
+            <path id="l-done" fill="none" stroke="#d4ff3a" stroke-width="3" stroke-linecap="round"/>
+            <circle id="l-start" r="6" fill="#d4ff3a"/>
+            <circle id="l-end" r="6" fill="#ecebe6"/>
+            <text id="l-label-a" fill="#ecebe6"></text>
+            <text id="l-label-b" fill="#ecebe6"></text>
+            <g id="l-truck">
+              <circle r="10" fill="none" stroke="#d4ff3a" stroke-width="2">
+                <animate attributeName="r" values="10;30" dur="2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.8;0" dur="2s" repeatCount="indefinite"/>
+              </circle>
+              <rect x="-13" y="-8" width="18" height="14" rx="2" fill="#ecebe6"/>
+              <path d="M6 -4 H11 L15 0 V6 H6 Z" fill="#ecebe6"/>
+              <circle cx="-7" cy="8" r="2.6" fill="#08090a" stroke="#ecebe6" stroke-width="1.5"/>
+              <circle cx="10" cy="8" r="2.6" fill="#08090a" stroke="#ecebe6" stroke-width="1.5"/>
+            </g>
+          </svg>
+
+          <div class="progress" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loc-bar"></i></div>
+
+          <dl class="stats">
+            <div><dt>Last update</dt><dd id="loc-updated"></dd></div>
+            <div><dt>Speed</dt><dd id="loc-speed"></dd></div>
+            <div><dt>Distance left</dt><dd id="loc-left"></dd></div>
+            <div><dt>Est. arrival</dt><dd id="loc-eta"></dd></div>
+          </dl>
+          <p class="help">Simulated location for demo purposes.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- About -->
     <section class="sec" id="about">
       <div class="wrap statement reveal">
-        <p class="mono">04 — About</p>
+        <p class="mono">05 — About</p>
         <h2>We handle the logistics, <em>so you can handle the customers.</em></h2>
         <p>One contact from quote to delivery, costs explained before you approve, and an update at every milestone.</p>
       </div>
@@ -408,19 +490,17 @@
     <!-- Contact -->
     <section class="sec sec-alt contact" id="contact">
       <div class="wrap contact-grid">
-        <a class="cta-circle reveal" href="mailto:info@tnulogistics.com">Get a quote ↗</a>
+        <a class="cta-circle reveal" href="mailto:info@example.com">Get a quote ↗</a>
         <div class="reveal">
-          <p class="mono">05 — Start a shipment</p>
+          <p class="mono">06 — Start a shipment</p>
           <h2>Let's move the next run.</h2>
-          <p>[+966 12 206 3235
-		          +966 54 853 2106]</p>
-          <p>[info@tnulogistics.com/sales@tnulogistics.com]</p>
-          <p>[Office #224, Salma Commercial Centre, Madina Road, Jeddah - 23216, Saudi Arabia.]</p>
+          <p>[Phone number]</p>
+          <p>[Email address]</p>
+          <p>[Office address]</p>
         </div>
       </div>
     </section>
   </main>
-
 
   <footer class="foot">
     <div class="wrap">
@@ -627,6 +707,119 @@
       err.hidden = true;
       input.removeAttribute('aria-invalid');
       showFlight(parsed);
+    });
+
+    // Shipment location (demo data)
+    var LOC_ROUTES = [
+      { from: 'Sharjah', to: 'Riyadh', a: { lat: 25.35, lon: 55.4 }, b: { lat: 24.7, lon: 46.7 } },
+      { from: 'Abu Dhabi', to: 'Doha', a: { lat: 24.43, lon: 54.65 }, b: { lat: 25.28, lon: 51.53 } },
+      { from: 'Muscat', to: 'Dubai', a: { lat: 23.59, lon: 58.41 }, b: { lat: 25.2, lon: 55.3 } },
+      { from: 'Jeddah', to: 'Riyadh', a: { lat: 21.54, lon: 39.17 }, b: { lat: 24.7, lon: 46.7 } }
+    ];
+    var L = {
+      route: document.getElementById('l-route'),
+      done: document.getElementById('l-done'),
+      truck: document.getElementById('l-truck'),
+      start: document.getElementById('l-start'),
+      end: document.getElementById('l-end'),
+      labelA: document.getElementById('l-label-a'),
+      labelB: document.getElementById('l-label-b')
+    };
+    var locForm = document.getElementById('loc-form');
+    var locInput = document.getElementById('shipment-id');
+    var locErr = document.getElementById('loc-error');
+    var locResult = document.getElementById('loc-result');
+    var locRaf = null;
+
+    function projR(lat, lon) {
+      return { x: (lon - 35) / 30 * 800, y: (35 - lat) / 20 * 400 };
+    }
+    function routeDR(a, b) {
+      var p = projR(a.lat, a.lon), q = projR(b.lat, b.lon);
+      var mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+      var d = Math.hypot(q.x - p.x, q.y - p.y);
+      return 'M' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) +
+             ' Q' + mx.toFixed(1) + ' ' + (my - d * 0.35).toFixed(1) +
+             ' ' + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+    }
+    function kmBetween(a, b) {
+      var R = 6371, r = Math.PI / 180;
+      var dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+      var s = Math.pow(Math.sin(dLat / 2), 2) +
+              Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.pow(Math.sin(dLon / 2), 2);
+      return 2 * R * Math.asin(Math.sqrt(s));
+    }
+    function placeTruck(t) {
+      var len = L.route.getTotalLength();
+      var p = L.route.getPointAtLength(t * len);
+      L.truck.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
+      L.done.setAttribute('stroke-dasharray', len + ' ' + len);
+      L.done.setAttribute('stroke-dashoffset', String(len * (1 - t)));
+    }
+    function parseShipment(raw) {
+      var s = raw.toUpperCase().replace(/\s+/g, '');
+      var m = s.match(/^TNU(\d{4,8})$/);
+      return m ? { id: 'TNU ' + m[1] } : null;
+    }
+    function showShipment(parsed) {
+      var h = hash(parsed.id);
+      var r = LOC_ROUTES[h % LOC_ROUTES.length];
+      var target = 0.25 + ((h >>> 5) % 55) / 100;
+      var total = kmBetween(r.a, r.b);
+      var speed = 60 + (h % 40);
+      var mins = 2 + (h % 12);
+
+      var d = routeDR(r.a, r.b);
+      L.route.setAttribute('d', d);
+      L.done.setAttribute('d', d);
+      var pa = projR(r.a.lat, r.a.lon), pb = projR(r.b.lat, r.b.lon);
+      L.start.setAttribute('cx', pa.x); L.start.setAttribute('cy', pa.y);
+      L.end.setAttribute('cx', pb.x); L.end.setAttribute('cy', pb.y);
+      L.labelA.setAttribute('x', pa.x + 12); L.labelA.setAttribute('y', pa.y - 12); L.labelA.textContent = r.from;
+      L.labelB.setAttribute('x', pb.x + 12); L.labelB.setAttribute('y', pb.y - 12); L.labelB.textContent = r.to;
+
+      locResult.hidden = false;
+      document.getElementById('loc-code').textContent = 'Shipment ' + parsed.id;
+      document.getElementById('loc-route').textContent = r.from + ' to ' + r.to;
+      document.getElementById('loc-speed').textContent = speed + ' km/h';
+      document.getElementById('loc-updated').textContent = mins + ' min ago';
+
+      function setLoc(t) {
+        var pct = Math.round(t * 100);
+        document.getElementById('loc-bar').style.width = pct + '%';
+        var left = total * (1 - t);
+        document.getElementById('loc-left').textContent = Math.round(left).toLocaleString() + ' km';
+        document.getElementById('loc-eta').textContent =
+          new Date(Date.now() + (left / speed) * 3600000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      cancelAnimationFrame(locRaf);
+      var duration = reduce ? 0 : 2000, startT = null;
+      function step(now) {
+        if (startT === null) startT = now;
+        var k = duration ? Math.min(1, (now - startT) / duration) : 1;
+        var t = target * (1 - Math.pow(1 - k, 3));
+        placeTruck(t);
+        setLoc(t);
+        if (k < 1) locRaf = requestAnimationFrame(step);
+      }
+      locRaf = requestAnimationFrame(step);
+    }
+
+    locForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var parsed = parseShipment(locInput.value);
+      if (!parsed) {
+        locErr.hidden = false;
+        locInput.setAttribute('aria-invalid', 'true');
+        locResult.hidden = true;
+        cancelAnimationFrame(locRaf);
+        locInput.focus();
+        return;
+      }
+      locErr.hidden = true;
+      locInput.removeAttribute('aria-invalid');
+      showShipment(parsed);
     });
 
     document.getElementById('year').textContent = new Date().getFullYear();
