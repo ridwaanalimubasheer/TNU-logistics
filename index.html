@@ -4,11 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TNU Logistics | Road, Sea and Air Freight</title>
-<meta name="description" content="Road, sea and air freight with clear quotes, steady updates and live flight tracking.">
+<meta name="description" content="Road, sea and air freight with clear quotes, steady updates and live shipment tracking.">
 <meta name="theme-color" content="#08090a">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -285,7 +283,7 @@
       </a>
       <nav class="menu" id="menu" aria-label="Main">
         <a href="#services">Services</a>
-        <a href="#track">Track a flight</a>
+        <a href="#location">Track a shipment</a>
         <a href="#location">Shipment location</a>
         <a href="#about">About</a>
         <a href="#contact">Contact</a>
@@ -300,7 +298,7 @@
     <section class="hero wrap" id="top">
       <div class="hero-top mono">
         <span>01 — Road · Sea · Air freight</span>
-        <span>Live flight tracking</span>
+        <span>Live shipment tracking</span>
       </div>
 
       <h1>
@@ -311,9 +309,9 @@
 
       <div class="hero-bottom">
         <div>
-          <p class="lead">Clear quotes, steady updates and a team that answers the phone. Track any flight in seconds.</p>
+          <p class="lead">Clear quotes, steady updates and a team that answers the phone. Follow your shipment live.</p>
           <a class="btn-acc" href="#contact">Get a quote ↗</a>
-          <a class="text-link" href="#track">Track a flight</a>
+          <a class="text-link" href="#location">Track a shipment</a>
         </div>
 
         <svg class="map" viewBox="0 0 800 400" aria-hidden="true" focusable="false">
@@ -337,8 +335,8 @@
     <!-- Ticker -->
     <div class="ticker" aria-hidden="true">
       <div class="ticker-track">
-        <span>Road freight</span><span>Sea freight</span><span>Air freight</span><span>Live tracking</span><span>Clear quotes</span>
-        <span>Road freight</span><span>Sea freight</span><span>Air freight</span><span>Live tracking</span><span>Clear quotes</span>
+        <span>Road freight</span><span>Sea freight</span><span>Air freight</span><span>Live location</span><span>Clear quotes</span>
+        <span>Road freight</span><span>Sea freight</span><span>Air freight</span><span>Live location</span><span>Clear quotes</span>
       </div>
     </div>
 
@@ -375,88 +373,26 @@
       </div>
     </section>
 
-    <!-- Flight tracker -->
-    <section class="sec sec-alt" id="track">
-      <div class="wrap">
-        <div class="sec-head reveal">
-          <div>
-            <p class="mono">03 — Live tracking</p>
-            <h2>Track a flight.</h2>
-          </div>
-          <p>Enter a flight code to see its route, progress and estimated arrival.</p>
-        </div>
 
-        <form class="track-form reveal" id="track-form" novalidate>
-          <label for="flight-code">Flight code</label>
-          <div class="track-input">
-            <input id="flight-code" name="code" type="text" placeholder="e.g. EK 201" autocomplete="off" maxlength="9" aria-describedby="track-help track-error">
-            <button class="btn-acc" type="submit">Track ↗</button>
-          </div>
-          <p class="help" id="track-help">Live flight data. Enter the flight number, for example EK 201.</p>
-          <p class="error" id="track-error" role="alert" hidden>Enter a valid flight code, such as EK 201.</p>
-        </form>
-
-        <div class="track-result" id="track-result" hidden>
-          <div class="result-head">
-            <div>
-              <p class="mono" id="res-code"></p>
-              <h3 id="res-route"></h3>
-            </div>
-            <span class="status">Live</span>
-          </div>
-
-          <svg class="map" viewBox="0 0 800 400" role="img" aria-labelledby="map-title">
-            <title id="map-title">Flight route map</title>
-            <defs>
-              <pattern id="grid-t" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,0.07)"/>
-              </pattern>
-              <filter id="soft-t" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
-            </defs>
-            <rect width="800" height="400" fill="#101214"/>
-            <rect width="800" height="400" fill="url(#grid-t)"/>
-            <path id="t-route" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-dasharray="6 8"/>
-            <path id="t-trail" fill="none" stroke="#d4ff3a" stroke-width="3" stroke-linecap="round"/>
-            <circle id="t-dot-a" r="6" fill="#d4ff3a"/>
-            <circle id="t-dot-b" r="6" fill="#ecebe6"/>
-            <text id="t-label-a" fill="#ecebe6"></text>
-            <text id="t-label-b" fill="#ecebe6"></text>
-            <g id="t-shadow" opacity="0.4" filter="url(#soft-t)"><path data-plane fill="#000"/></g>
-            <g id="t-plane"><path data-plane fill="#ecebe6"/></g>
-          </svg>
-
-          <div class="progress" role="progressbar" aria-label="Flight progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="res-progress"><i id="res-bar"></i></div>
-
-          <dl class="stats">
-            <div><dt>Status</dt><dd id="res-pct"></dd></div>
-            <div><dt>Altitude</dt><dd id="res-alt"></dd></div>
-            <div><dt>Speed</dt><dd id="res-speed"></dd></div>
-            <div><dt>Est. arrival</dt><dd id="res-eta"></dd></div>
-          </dl>
-          <p class="help">Live data. Updates every 30 seconds.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Shipment location -->
+    <!-- Live location -->
     <section class="sec" id="location">
       <div class="wrap">
         <div class="sec-head reveal">
           <div>
-            <p class="mono">04 — Shipment location</p>
-            <h2>Where is my shipment?</h2>
+            <p class="mono">03 — Live location</p>
+            <h2>Follow your shipment.</h2>
           </div>
-          <p>Enter a shipment number to see its last reported location on the route.</p>
+          <p>Enter the tracking code your driver gives you to see where the truck is.</p>
         </div>
 
         <form class="track-form reveal" id="loc-form" novalidate>
-          <label for="shipment-id">Shipment number</label>
+          <label for="tracking-code">Tracking code</label>
           <div class="track-input">
-            <input id="shipment-id" name="shipment" type="text" placeholder="e.g. TNU 40215" autocomplete="off" maxlength="12" aria-describedby="loc-help loc-error">
-            <button class="btn-acc" type="submit">Locate ↗</button>
+            <input id="tracking-code" name="code" type="text" placeholder="e.g. K7QF2M" autocomplete="off" maxlength="10" aria-describedby="loc-help loc-error">
+            <button class="btn-acc" type="submit">Track ↗</button>
           </div>
-          <p class="help" id="loc-help">Positions come from the driver's phone while a delivery is in progress.</p>
-          <p class="error" id="loc-error" role="alert" hidden>Enter a valid shipment number, such as TNU 40215.</p>
+          <p class="help" id="loc-help">The driver creates the code when they start sharing. It stops working when sharing ends.</p>
+          <p class="error" id="loc-error" role="alert" hidden>Enter a valid tracking code.</p>
         </form>
 
         <div class="track-result" id="loc-result" hidden>
@@ -503,7 +439,7 @@
             <div><dt>Distance left</dt><dd id="loc-left"></dd></div>
             <div><dt>Est. arrival</dt><dd id="loc-eta"></dd></div>
           </dl>
-          <p class="help">Live data. Updates every 30 seconds.</p>
+          <p class="help">Updates every 30 seconds while the driver is sharing.</p>
         </div>
       </div>
     </section>
@@ -511,7 +447,7 @@
     <!-- About -->
     <section class="sec" id="about">
       <div class="wrap statement reveal">
-        <p class="mono">05 — About</p>
+        <p class="mono">04 — About</p>
         <h2>We handle the logistics, <em>so you can handle the customers.</em></h2>
         <p>One contact from quote to delivery, costs explained before you approve, and an update at every milestone.</p>
       </div>
@@ -571,7 +507,7 @@
       <div class="wrap">
         <div class="contact-grid">
           <div class="reveal">
-            <p class="mono">06 — Start a shipment</p>
+            <p class="mono">05 — Start a shipment</p>
             <h2>Let's move the next run.</h2>
             <p class="contact-lead">Ready to streamline your logistics operations and drive your business forward? Get in touch with our team today to discuss your requirements and discover how we can be your trusted logistics partner.</p>
             <a class="cta-circle" href="mailto:info@tnulogistics.com">Get a quote ↗</a>
@@ -687,17 +623,12 @@
       });
     });
 
-    // Map helpers
-    function hash(str) {
-      var h = 0;
-      for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-      return h;
+    // Helpers
+    function setText(id, value) {
+      document.getElementById(id).textContent = value;
     }
     function fmtTime(ms) {
       return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    function setText(id, value) {
-      document.getElementById(id).textContent = value;
     }
     function ago(unixSeconds) {
       var secs = Math.max(0, Math.round(Date.now() / 1000 - unixSeconds));
@@ -711,9 +642,6 @@
       var s = Math.pow(Math.sin(dLat / 2), 2) +
               Math.cos(p[0] * r) * Math.cos(q[0] * r) * Math.pow(Math.sin(dLon / 2), 2);
       return 2 * R * Math.asin(Math.sqrt(s));
-    }
-    function worldProj(lat, lon) {
-      return { x: (lon + 180) / 360 * 800, y: (90 - lat) / 180 * 400 };
     }
     function fitProj(points) {
       var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
@@ -765,23 +693,7 @@
     }
     if (reduce) placePlane(heroF, 0.6); else requestAnimationFrame(heroFrame);
 
-    // Flight tracking elements
-    var T = {
-      route: document.getElementById('t-route'),
-      trail: document.getElementById('t-trail'),
-      shadow: document.getElementById('t-shadow'),
-      plane: document.getElementById('t-plane'),
-      dotA: document.getElementById('t-dot-a'),
-      dotB: document.getElementById('t-dot-b'),
-      labelA: document.getElementById('t-label-a'),
-      labelB: document.getElementById('t-label-b')
-    };
-    var form = document.getElementById('track-form');
-    var input = document.getElementById('flight-code');
-    var err = document.getElementById('track-error');
-    var result = document.getElementById('track-result');
-
-    // Shipment location elements
+    // Live location by tracking code
     var L = {
       route: document.getElementById('l-route'),
       done: document.getElementById('l-done'),
@@ -792,21 +704,14 @@
       labelB: document.getElementById('l-label-b')
     };
     var locForm = document.getElementById('loc-form');
-    var locInput = document.getElementById('shipment-id');
+    var locInput = document.getElementById('tracking-code');
     var locErr = document.getElementById('loc-error');
     var locResult = document.getElementById('loc-result');
-
     var liveTimer = null;
 
     function parseCode(raw) {
-      var s = raw.toUpperCase().replace(/\s+/g, '');
-      var m = s.match(/^([A-Z]{2,3})(\d{1,4})$/);
-      return m ? { code: m[1] + ' ' + m[2] } : null;
-    }
-    function parseShipment(raw) {
-      var s = raw.toUpperCase().replace(/\s+/g, '');
-      var m = s.match(/^TNU(\d{4,8})$/);
-      return m ? { id: 'TNU' + m[1] } : null;
+      var s = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return /^[A-Z0-9]{4,10}$/.test(s) ? s : null;
     }
     function startLive(fn) {
       clearInterval(liveTimer);
@@ -819,54 +724,27 @@
       return data;
     }
 
-    function renderFlight(f) {
-      result.hidden = false;
-      setText('res-code', 'Flight ' + f.code);
-      setText('res-route', (f.from || 'Unknown') + ' to ' + (f.to || 'Unknown'));
-      setText('res-pct', (f.status || 'unknown').replace(/_/g, ' '));
-      document.getElementById('res-progress').style.display = 'none';
-      var live = f.live;
-      setText('res-alt', live && live.altitude != null ? Math.round(live.altitude).toLocaleString() + ' m' : 'Not available');
-      setText('res-speed', live && live.speed != null ? Math.round(live.speed) + ' km/h' : 'Not available');
-      setText('res-eta', f.eta ? fmtTime(Date.parse(f.eta)) : 'Not available');
-      T.route.setAttribute('d', '');
-      T.trail.setAttribute('d', '');
-      T.dotA.setAttribute('r', '0');
-      T.dotB.setAttribute('r', '0');
-      T.labelA.textContent = '';
-      T.labelB.textContent = '';
-      if (live && live.lat != null) {
-        T.plane.style.display = '';
-        T.shadow.style.display = '';
-        var p = worldProj(live.lat, live.lon);
-        placeAt(T, p.x, p.y, (live.heading || 0) - 90);
-      } else {
-        T.plane.style.display = 'none';
-        T.shadow.style.display = 'none';
-      }
-    }
-
-    function renderShipment(s) {
+    function renderTrack(d, code) {
       locResult.hidden = false;
-      setText('loc-code', 'Shipment ' + s.id);
-      setText('loc-route', s.from + ' to ' + s.to);
-      var pts = [s.fromPos, s.toPos];
-      if (s.position) pts.push([s.position.lat, s.position.lon]);
+      setText('loc-code', 'Code ' + code);
+      setText('loc-route', d.from + ' to ' + d.to);
+      var pts = [d.fromPos, d.toPos];
+      if (d.position) pts.push([d.position.lat, d.position.lon]);
       var proj = fitProj(pts);
-      var A = proj(s.fromPos[0], s.fromPos[1]), B = proj(s.toPos[0], s.toPos[1]);
-      var d = routeBetween(A, B);
-      L.route.setAttribute('d', d);
-      L.done.setAttribute('d', d);
+      var A = proj(d.fromPos[0], d.fromPos[1]), B = proj(d.toPos[0], d.toPos[1]);
+      var path = routeBetween(A, B);
+      L.route.setAttribute('d', path);
+      L.done.setAttribute('d', path);
       L.start.setAttribute('cx', A.x); L.start.setAttribute('cy', A.y);
       L.end.setAttribute('cx', B.x); L.end.setAttribute('cy', B.y);
-      L.labelA.setAttribute('x', A.x + 12); L.labelA.setAttribute('y', A.y - 12); L.labelA.textContent = s.from;
-      L.labelB.setAttribute('x', B.x + 12); L.labelB.setAttribute('y', B.y - 12); L.labelB.textContent = s.to;
+      L.labelA.setAttribute('x', A.x + 12); L.labelA.setAttribute('y', A.y - 12); L.labelA.textContent = d.from;
+      L.labelB.setAttribute('x', B.x + 12); L.labelB.setAttribute('y', B.y - 12); L.labelB.textContent = d.to;
 
-      if (!s.position) {
+      if (!d.position) {
         L.truck.style.display = 'none';
         L.done.setAttribute('stroke-dasharray', '0 100000');
         document.getElementById('loc-bar').style.width = '0%';
-        setText('loc-updated', 'No update yet');
+        setText('loc-updated', 'Waiting for first update');
         setText('loc-speed', 'Not available');
         setText('loc-left', 'Not available');
         setText('loc-eta', 'Not available');
@@ -874,55 +752,27 @@
       }
 
       L.truck.style.display = '';
-      var here = [s.position.lat, s.position.lon];
+      var here = [d.position.lat, d.position.lon];
       var P = proj(here[0], here[1]);
       L.truck.setAttribute('transform', 'translate(' + P.x.toFixed(1) + ' ' + P.y.toFixed(1) + ')');
-      var travelled = kmBetween(s.fromPos, here), left = kmBetween(here, s.toPos);
+      var travelled = kmBetween(d.fromPos, here), left = kmBetween(here, d.toPos);
       var frac = travelled + left > 0 ? travelled / (travelled + left) : 0;
       var len = L.route.getTotalLength();
       L.done.setAttribute('stroke-dasharray', len + ' ' + len);
       L.done.setAttribute('stroke-dashoffset', String(len * (1 - frac)));
       document.getElementById('loc-bar').style.width = Math.round(frac * 100) + '%';
-      var speed = s.position.speed || 0;
-      setText('loc-updated', ago(s.position.updated));
+      var speed = d.position.speed || 0;
+      setText('loc-updated', ago(d.position.updated));
       setText('loc-speed', speed > 1 ? Math.round(speed) + ' km/h' : 'Stopped');
       setText('loc-left', Math.round(left).toLocaleString() + ' km (straight line)');
       setText('loc-eta', speed > 5 ? fmtTime(Date.now() + (left / speed) * 3600000) : 'Not available');
     }
 
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      var parsed = parseCode(input.value);
-      if (!parsed) {
-        err.textContent = 'Enter a valid flight code, such as EK 201.';
-        err.hidden = false;
-        input.setAttribute('aria-invalid', 'true');
-        result.hidden = true;
-        clearInterval(liveTimer);
-        input.focus();
-        return;
-      }
-      err.hidden = true;
-      input.removeAttribute('aria-invalid');
-      var load = function () {
-        return fetchJson('api/flight.php?code=' + encodeURIComponent(parsed.code)).then(renderFlight);
-      };
-      try {
-        await load();
-        startLive(function () { load().catch(function () {}); });
-      } catch (ex) {
-        clearInterval(liveTimer);
-        result.hidden = true;
-        err.textContent = ex.message;
-        err.hidden = false;
-      }
-    });
-
     locForm.addEventListener('submit', async function (e) {
       e.preventDefault();
-      var parsed = parseShipment(locInput.value);
-      if (!parsed) {
-        locErr.textContent = 'Enter a valid shipment number, such as TNU 40215.';
+      var code = parseCode(locInput.value);
+      if (!code) {
+        locErr.textContent = 'Enter a valid tracking code.';
         locErr.hidden = false;
         locInput.setAttribute('aria-invalid', 'true');
         locResult.hidden = true;
@@ -933,7 +783,9 @@
       locErr.hidden = true;
       locInput.removeAttribute('aria-invalid');
       var load = function () {
-        return fetchJson('api/shipment.php?id=' + encodeURIComponent(parsed.id)).then(renderShipment);
+        return fetchJson('api/track.php?code=' + encodeURIComponent(code)).then(function (d) {
+          renderTrack(d, code);
+        });
       };
       try {
         await load();
@@ -949,13 +801,5 @@
     document.getElementById('year').textContent = new Date().getFullYear();
   })();
   </script>
-<script>
-  // Register the service worker so the site installs as an app and loads offline.
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
-    });
-  }
-</script>
 </body>
 </html>
