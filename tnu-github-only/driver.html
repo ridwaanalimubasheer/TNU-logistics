@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNU driver location</title>
+<style>
+  body { margin: 0; padding: 24px; background: #08090a; color: #ecebe6; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 8px; font-size: 1.6rem; }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; }
+  input { width: 100%; padding: 14px; border: 1px solid #333; border-radius: 10px; background: #101214; color: #fff; font: inherit; }
+  button { margin-top: 20px; width: 100%; padding: 16px; border: 0; border-radius: 999px; background: #d4ff3a; color: #0a0b00; font: 600 1rem system-ui, sans-serif; cursor: pointer; }
+  button.stop { background: #333; color: #fff; }
+  #code-box { margin-top: 24px; padding: 20px; border: 1px solid #333; border-radius: 16px; text-align: center; }
+  #code-box p { margin: 0; color: #a3b3c9; }
+  .code { margin: 10px 0; font: 700 2.4rem ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: #d4ff3a; }
+  #status { min-height: 3em; margin-top: 18px; color: #a3b3c9; }
+  .note { margin-top: 20px; font-size: 0.9rem; color: #8a9097; }
+</style>
+</head>
+<body>
+  <h1>Driver location</h1>
+  <p>Enter the shipment number, then tap Share location. Give the code that appears to the customer.</p>
+
+  <label for="ship">Shipment number</label>
+  <input id="ship" placeholder="TNU 40215" autocomplete="off">
+
+  <label for="tok">GitHub token</label>
+  <input id="tok" type="password" autocomplete="off">
+  <p class="note">Saved on this phone only. Use a fine-grained GitHub token with Contents read and write access to this repository.</p>
+
+  <button id="go" type="button">Share location</button>
+
+  <div id="code-box" hidden>
+    <p>Give this code to the customer</p>
+    <p class="code" id="code"></p>
+    <p id="expiry"></p>
+  </div>
+
+  <p id="status" role="status"></p>
+
+  <p class="note">Your location is sent about once a minute while this page is open and sharing is on. Tap Stop sharing to end it.</p>
+
+<script>
+(function () {
+  var OWNER = 'ridwaanalimubasheer', REPO = 'TNU-logistics', BRANCH = 'main';
+  var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/live/locations.json';
+  var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/live/';
+
+  var shipInput = document.getElementById('ship');
+  var tokInput = document.getElementById('tok');
+  var go = document.getElementById('go');
+  var statusEl = document.getElementById('status');
+  var codeBox = document.getElementById('code-box');
+  var codeText = document.getElementById('code');
+  var expiry = document.getElementById('expiry');
+
+  var watchId = null, code = null, lastSent = 0, busy = false;
+  tokInput.value = localStorage.getItem('tnu_token') || '';
+
+  function say(msg) { statusEl.textContent = msg; }
+  function headers() {
+    return {
+      'Authorization': 'Bearer ' + tokInput.value.trim(),
+      'Accept': 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    };
+  }
+  function b64ToText(b64) {
+    var bin = atob(b64.replace(/\n/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function textToB64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function readLocations() {
+    var res = await fetch(API + '?ref=' + BRANCH, { headers: headers() });
+    if (res.status === 404) return { sha: undefined, data: {} };
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('GitHub did not accept the token. Check that it has Contents read and write access to this repository.');
+    }
+    if (!res.ok) throw new Error('Could not read tracking data from GitHub.');
+    var f = await res.json();
+    var data = {};
+    try { data = JSON.parse(b64ToText(f.content)); } catch (e) { data = {}; }
+    return { sha: f.sha, data: data };
+  }
+
+  // Reads the file, applies the change, and saves it. Retries if someone else saved first.
+  async function updateLocations(mutate) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var cur = await readLocations();
+      var next = mutate(cur.data);
+      var body = { message: 'Update shipment location', content: textToB64(JSON.stringify(next, null, 2)), branch: BRANCH };
+      if (cur.sha) body.sha = cur.sha;
+      var res = await fetch(API, { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
+      if (res.ok) return next;
+      if (res.status !== 409 && res.status !== 422) {
+        throw new Error('GitHub could not save the update (' + res.status + ').');
+      }
+    }
+    throw new Error('Too many updates at once. Try again.');
+  }
+
+  async function getRoutes() {
+    var res = await fetch(RAW + 'shipments.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('Could not load shipments.');
+    return res.json();
+  }
+
+  function randomCode() {
+    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var r = new Uint32Array(6);
+    crypto.getRandomValues(r);
+    var s = '';
+    for (var i = 0; i < 6; i++) s += alphabet[r[i] % alphabet.length];
+    return s;
+  }
+
+  function stopWatch() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+  }
+
+  function resetButton() {
+    code = null;
+    codeBox.hidden = true;
+    go.textContent = 'Share location';
+    go.classList.remove('stop');
+  }
+
+  function sendPosition(pos) {
+    var now = Date.now();
+    if (busy || !code || now - lastSent < 60000) return;
+    busy = true;
+    lastSent = now;
+    var sending = code;
+    var lat = pos.coords.latitude, lon = pos.coords.longitude;
+    var speed = (pos.coords.speed || 0) * 3.6;
+    var stamp = Math.floor(now / 1000);
+    updateLocations(function (d) {
+      if (d[sending]) {
+        d[sending].lat = lat;
+        d[sending].lon = lon;
+        d[sending].speed = speed;
+        d[sending].updated = stamp;
+      }
+      return d;
+    }).then(function (d) {
+      if (!d[sending]) {
+        stopWatch();
+        resetButton();
+        say('This code is no longer active. Tap Share location again.');
+      } else {
+        say('Location sent at ' + new Date().toLocaleTimeString());
+      }
+    }).catch(function (e) {
+      say(e.message);
+    }).then(function () {
+      busy = false;
+    });
+  }
+
+  go.addEventListener('click', async function () {
+    if (watchId !== null) {
+      var old = code;
+      stopWatch();
+      resetButton();
+      try {
+        await updateLocations(function (d) { delete d[old]; return d; });
+        say('Sharing stopped. The code no longer works.');
+      } catch (e) {
+        say('Sharing stopped on this phone, but the code could not be removed: ' + e.message);
+      }
+      return;
+    }
+
+    var shipment = shipInput.value.trim().toUpperCase().replace(/\s+/g, '');
+    if (!/^TNU\d{4,8}$/.test(shipment)) { say('Enter a valid shipment number, such as TNU 40215.'); return; }
+    if (!tokInput.value.trim()) { say('Enter your GitHub token.'); return; }
+    if (!navigator.geolocation) { say('This phone cannot share location.'); return; }
+    localStorage.setItem('tnu_token', tokInput.value.trim());
+
+    say('Creating code...');
+    try {
+      var routes = await getRoutes();
+      if (!routes[shipment]) { say('Shipment not found.'); return; }
+
+      var newCode = randomCode();
+      var expires = Math.floor(Date.now() / 1000) + 12 * 3600;
+      await updateLocations(function (d) {
+        Object.keys(d).forEach(function (k) {
+          if (d[k].shipment === shipment || d[k].expires < Date.now() / 1000) delete d[k];
+        });
+        d[newCode] = { shipment: shipment, expires: expires };
+        return d;
+      });
+
+      code = newCode;
+      codeText.textContent = code;
+      expiry.textContent = 'Valid until ' + new Date(expires * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      codeBox.hidden = false;
+      lastSent = 0;
+      watchId = navigator.geolocation.watchPosition(sendPosition, function (e) {
+        say('Location error: ' + e.message);
+      }, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
+      go.textContent = 'Stop sharing';
+      go.classList.add('stop');
+      say('Waiting for GPS...');
+    } catch (e) {
+      say(e.message);
+    }
+  });
+})();
+</script>
+</body>
+</html>
